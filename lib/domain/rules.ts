@@ -834,10 +834,11 @@ export const DUEL = {
  * Quarante par jour, et le septième jour d'affilée un Booster Perso au lieu de
  * flocons (décidé le 02/11/2026 : des boosters aussi pour qui n'a pas les
  * moyens de sub) — puis la semaine recommence, tant que la série tient. Un
- * jour manqué la fait repartir du premier. Sur une saison de trois mois, un
- * joueur présent tous les jours en tire environ trois mille flocons et douze
- * Boosters Perso : de quoi revenir, pas de quoi remplacer une bonne game ni
- * approcher le plafond sans duel.
+ * jour manqué la fait repartir du premier. 100 flocons par jour depuis le
+ * 29/11/2026 (40 avant) : sur la Mini Ligue (six semaines), un joueur présent
+ * tous les jours en tire environ 3 800 flocons et six Boosters Perso — de
+ * quoi compter, pas de quoi remplacer ses games ni approcher le plafond sans
+ * duel.
  *
  * Ouvert dès l'inscription, sans attendre de game (décidé le 02/11/2026). Il
  * fallait une game avant, contre les comptes secondaires qui nourriraient un
@@ -845,7 +846,7 @@ export const DUEL = {
  * risque.
  */
 export const CADEAU_DU_JOUR = {
-  parJour: 40,
+  parJour: 100,
   /** Le dernier jour de la semaine ne verse pas de flocons : il met ce booster en file. */
   septiemeJour: 'perso',
   cycle: 7,

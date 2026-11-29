@@ -36,7 +36,7 @@ describe('le calendrier du cadeau', () => {
     expect(jourDuCycle(8)).toBe(1);
   });
 
-  it('rapporte trois mille flocons et douze Boosters Perso sur trois mois sans en manquer un', () => {
+  it('rapporte 7 800 flocons et douze Boosters Perso sur trois mois sans en manquer un (100 par jour)', () => {
     const total = Array.from({ length: 90 }, (_, i) => montantDuJour(i + 1)).reduce((a, b) => a + b, 0);
     expect(total).toBe(78 * CADEAU_DU_JOUR.parJour);
     expect(Array.from({ length: 90 }, (_, i) => boosterDuJour(i + 1)).filter(Boolean)).toHaveLength(12);

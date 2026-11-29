@@ -256,7 +256,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`AVALANCHE_FLOCONS`) à chaque joueur du classement (`joueursEnLice`), **même sans game**
   (27/11/2026 ; il en fallait une avant), tout de suite (`verseFloconsATous`, décidé le 02/11/2026). Ne jamais ajouter de
   récompense individuelle : c'est l'invariant anti-pay-to-win, et il est testé.
-- **Le cadeau du jour** verse 40 ❄ par jour et, le septième jour d'affilée, met un
+- **Le cadeau du jour** verse 100 ❄ par jour (40 jusqu'au 29/11/2026) et, le septième jour d'affilée, met un
   Booster Perso en file au lieu de flocons (`boosterDuJour`, décidé le 02/11/2026) ;
   ce jour-là reste ouvert à solde plein. Il s'ouvre dès l'inscription, sans game.
 - **Un Booster Perso s'achète 5 000 ❄** (`ACHAT_PERSO`, décidé le 02/11/2026), depuis le
