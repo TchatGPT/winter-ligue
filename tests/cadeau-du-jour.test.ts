@@ -26,9 +26,9 @@ describe('le calendrier du cadeau', () => {
     expect(serieDuJour('2026-11-29', 3, '2026-12-02')).toBe(1);
   });
 
-  it('vaut quarante flocons, un Booster Perso le septième jour, puis recommence', () => {
+  it('vaut cent flocons, un Booster Perso le septième jour, puis recommence', () => {
     const semaines = Array.from({ length: 14 }, (_, i) => montantDuJour(i + 1));
-    expect(semaines).toEqual([40, 40, 40, 40, 40, 40, 0, 40, 40, 40, 40, 40, 40, 0]);
+    expect(semaines).toEqual([100, 100, 100, 100, 100, 100, 0, 100, 100, 100, 100, 100, 100, 0]);
     const boosters = Array.from({ length: 14 }, (_, i) => boosterDuJour(i + 1));
     expect(boosters.filter(Boolean)).toHaveLength(2);
     expect(boosters[6] && boosters[13]).toBe(true);
