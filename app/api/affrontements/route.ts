@@ -9,7 +9,7 @@ import { MANCHES_MAX, MANCHES_MIN } from '@/lib/domain/bataille';
 import { DUEL } from '@/lib/domain/rules';
 import { LIMITS } from '@/lib/security/ratelimit';
 import { creeBataille, tableauBatailles, topSemaine, verifieAttente, vueBataille } from '@/lib/services/batailles';
-import { boostersEnDuel } from '@/lib/services/packs';
+import { donateursEnDuel } from '@/lib/services/packs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       batailles: tableauBatailles(db),
       top: topSemaine(db),
       balance: joueurId ? (db.players.find((p) => p.id === joueurId)?.snowflakes ?? null) : null,
-      cadeaux: boostersEnDuel(db),
+      cadeaux: donateursEnDuel(db),
     };
   });
 

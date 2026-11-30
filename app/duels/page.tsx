@@ -7,7 +7,7 @@ import { getStore } from '@/lib/db/store';
 import { MANCHES_MAX, MANCHES_MIN } from '@/lib/domain/bataille';
 import { DUEL, soldeMaxDe } from '@/lib/domain/rules';
 import { tableauBatailles, topSemaine } from '@/lib/services/batailles';
-import { boostersEnDuel } from '@/lib/services/packs';
+import { donateursEnDuel } from '@/lib/services/packs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Duels' };
@@ -39,7 +39,7 @@ export default async function DuelsPage() {
       balance: moi?.snowflakes ?? null,
       pseudo: moi?.pseudo ?? null,
       soldeMax: soldeMaxDe(db.config.numero),
-      cadeaux: boostersEnDuel(db),
+      cadeaux: donateursEnDuel(db),
     };
   });
 

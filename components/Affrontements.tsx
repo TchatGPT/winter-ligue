@@ -103,8 +103,8 @@ interface Charge {
   moiId: string | null;
   /** L'heure du serveur à la lecture. */
   maintenant?: string;
-  /** Les boosters cadeau encore à gagner en duel (30/11/2026). */
-  cadeaux?: number;
+  /** Les boosters cadeau encore à gagner en duel (30/11/2026), par qui les a payés. */
+  cadeaux?: { pseudo: string; nombre: number }[];
 }
 
 /** La mise proposée à l'arrivée. */
@@ -133,6 +133,27 @@ const Cadeau = NAV_ICONS.cadeau;
 
 /** La chance qu'un duel gagné fasse tomber un booster cadeau, en clair : « 20 % ». */
 const CHANCE_CADEAU = `${Math.round(DUEL.chanceBoosterCadeau / 1000)}\u00a0%`;
+
+/**
+ * Qui offre les boosters cadeau en jeu : « BDSLaTour », « BDSLaTour (38) et
+ * TheWarms_ (1) » ; au-delà de trois, les autres en un nombre.
+ */
+function ListeDonateurs({ donateurs }: { donateurs: { pseudo: string; nombre: number }[] }) {
+  if (donateurs.length === 1) return <b>{donateurs[0].pseudo}</b>;
+  const montres = donateurs.slice(0, 3);
+  const autres = donateurs.length - montres.length;
+  return (
+    <>
+      {montres.map((d, i) => (
+        <span key={d.pseudo}>
+          {i > 0 && (i === montres.length - 1 && autres === 0 ? ' et ' : ', ')}
+          <b>{d.pseudo}</b> ({flakes(d.nombre)})
+        </span>
+      ))}
+      {autres > 0 && ` et ${autres} autre${autres > 1 ? 's' : ''}`}
+    </>
+  );
+}
 
 /** Le pot : les deux mises réunies. C'est ce qui change de mains. */
 const pot = (b: BatailleVueClient) => b.mise * 2;
@@ -775,6 +796,7 @@ export function Affrontements({
     solde !== null && miseValide ? Math.max(0, Math.min(mise * 2, soldeMax - (solde - mise)) - mise) : mise;
   const gainPerdu = miseValide ? mise - gainReel : 0;
   const chance = solde !== null ? chanceDe(solde, soldeMax) : null;
+  const totalCadeaux = (etat.cadeaux ?? []).reduce((n, d) => n + d.nombre, 0);
   /** Solde plein : ni lancer ni relever de duel tant qu'il n'est pas repassé dessous. */
   const plein = solde !== null && solde >= soldeMax;
   /** On ne peut pas miser du tout : pas de joueur derrière la session, plus assez de flocons, ou un solde plein. */
@@ -1003,16 +1025,24 @@ export function Affrontements({
         </header>
 
         {/* Des boosters cadeau en jeu (30/11/2026) : chaque victoire peut en faire tomber un. */}
-        {(etat.cadeaux ?? 0) > 0 && (
-          <p className="duels-cadeaux">
-            <Cadeau className="h-5 w-5" aria-hidden="true" />
-            <span>
-              <b>
-                {flakes(etat.cadeaux ?? 0)} Booster{(etat.cadeaux ?? 0) > 1 ? 's' : ''} cadeau à gagner
-              </b>{' '}
-              : chaque duel gagné a {CHANCE_CADEAU} de chance d’en faire tomber un, quelle que soit la mise.
+        {totalCadeaux > 0 && (
+          <div className="duels-cadeaux">
+            <span className="duels-cadeaux-icone" aria-hidden="true">
+              <Cadeau className="h-7 w-7" />
             </span>
-          </p>
+            <div className="min-w-0">
+              <p className="duels-cadeaux-titre">
+                <strong className="num">{flakes(totalCadeaux)}</strong> Booster{totalCadeaux > 1 ? 's' : ''} cadeau
+                à gagner
+              </p>
+              <p className="duels-cadeaux-qui">
+                Offert{totalCadeaux > 1 ? 's' : ''} par <ListeDonateurs donateurs={etat.cadeaux ?? []} />
+              </p>
+              <p className="duels-cadeaux-regle">
+                Chaque duel gagné : <b>{CHANCE_CADEAU} de chance</b> d’en remporter un, quelle que soit la mise.
+              </p>
+            </div>
+          </div>
         )}
 
         {solde !== null && chance !== null && (

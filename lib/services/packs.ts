@@ -547,6 +547,14 @@ export function boostersEnDuel(db: Database): number {
   return Object.values(db.config.boostersEnDuel ?? {}).reduce((n, s) => n + s.nombre, 0);
 }
 
+/** Qui a payé les boosters cadeau en jeu dans les duels, et combien chacun : le plus généreux d'abord. */
+export function donateursEnDuel(db: Database): { pseudo: string; nombre: number }[] {
+  return Object.values(db.config.boostersEnDuel ?? {})
+    .filter((s) => s.nombre > 0)
+    .map((s) => ({ pseudo: s.pseudo, nombre: s.nombre }))
+    .sort((a, b) => b.nombre - a.nombre || a.pseudo.localeCompare(b.pseudo, 'fr'));
+}
+
 /** Ce qui reste en jeu pour une source ne dépasse jamais ce qui lui reste vraiment. */
 function rabotteEnDuel(db: Database, cle: string, restants: number): void {
   const enDuel = db.config.boostersEnDuel ?? {};
