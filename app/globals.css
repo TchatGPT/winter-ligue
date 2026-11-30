@@ -6113,6 +6113,18 @@
   .compteur-perso-classement[data-lecture] .compteur-perso-libelle {
     margin-right: 0;
   }
+  /* Sur un téléphone (la liste du classement), la pastille se fait petite. */
+  .tableau-verre-liste .compteur-perso-ligne:has([data-lecture]) {
+    margin-top: 0.2rem;
+  }
+  .tableau-verre-liste .compteur-perso-classement[data-lecture] {
+    padding: 0.1rem 0.5rem;
+    border-width: 1px;
+  }
+  .tableau-verre-liste .compteur-perso-classement[data-lecture] .compteur-perso-libelle {
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+  }
   .compteur-perso-libelle {
     margin-right: 0.2rem;
     font-family: var(--font-display);
