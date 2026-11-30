@@ -65,10 +65,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Modération → Saison** (18/11/2026, ex-« Subs & saison ») : le bilan de la saison en image
   (`VisuelBilan`, chiffres de `bilanSaison`) — la carte du champion sur l'illustration de
   l'Aurore Triomphale, le reste du top 6 (ou les finalistes), les chiffres de la ligue, ses
-  six distinctions (meilleure game, plus gros killer, roi du Top 1, roi des boosters, plus gros
-  solde, lanterne rouge) et une bande des duels (roi des duels, meilleur taux et moins de chance —
-  dix duels au moins, `DUELS_POUR_LE_TAUX` —, plus gros gain et plus grosse perte, en flocons
-  nets ; 30/11/2026, l'image passe à 1600 × 1150), et les boosters en 3D du rendu de l'accueil (`public/bilan/boosters-3d.webp`) —,
+  cinq distinctions (meilleure game, plus gros killer, roi du Top 1, roi des boosters, lanterne
+  rouge) et le panneau « Les duels » (plus de victoires, moins de chance — dix duels au
+  moins, `DUELS_POUR_LE_TAUX` —, flocons gagnés et perdus, nets ; plaques sombres et barre de couleur, pour se lire en aperçu ; 30/11/2026, l’image
+  passe à 1600 × 1150), et les boosters en 3D du rendu de l'accueil (`public/bilan/boosters-3d.webp`) —,
   à copier pour Discord ou à télécharger ; et le changement de saison. Le compteur de subs à
   la main, la limite de games, la sauvegarde et le branchement Twitch n'y sont plus (le bandeau
   du tableau de bord mène droit au branchement, si Twitch se débranchait).

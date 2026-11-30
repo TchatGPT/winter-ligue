@@ -48,8 +48,6 @@ export interface BilanSaison {
   plusGrosGainEnDuel: { pseudo: string; flocons: number; joues: number } | null;
   /** Le plus de flocons perdus en duel, net (`flocons` est positif : ce qu'il a perdu). */
   plusGrossePerteEnDuel: { pseudo: string; flocons: number; joues: number } | null;
-  /** Le plus gros solde de flocons. */
-  plusGrosSolde: { pseudo: string; flocons: number } | null;
   boostersOuverts: number;
   duels: number;
 }
@@ -115,10 +113,6 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
   const nets = [...netDuel].sort((a, b) => b[1] - a[1] || parRang(a[0], b[0]));
   const gain = nets[0];
   const perte = nets.at(-1);
-  const riche = classement
-    .map((r) => db.players.find((p) => p.id === r.id))
-    .filter((p) => p !== undefined)
-    .sort((a, b) => b.snowflakes - a.snowflakes)[0];
 
   return {
     saison: { numero: saison.numero, nom: saison.nom, periode: saison.periode, finalistes: saison.finalistes },
@@ -159,7 +153,6 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
       gain && gain[1] > 0 ? { pseudo: pseudoDe(gain[0]), flocons: gain[1], joues: parDuel.get(gain[0])!.joues } : null,
     plusGrossePerteEnDuel:
       perte && perte[1] < 0 ? { pseudo: pseudoDe(perte[0]), flocons: -perte[1], joues: parDuel.get(perte[0])!.joues } : null,
-    plusGrosSolde: riche && riche.snowflakes > 0 ? { pseudo: riche.pseudo, flocons: riche.snowflakes } : null,
     boostersOuverts: db.ouvertures.length,
     duels: db.batailles.filter((b) => b.statut === 'TERMINEE').length,
   };

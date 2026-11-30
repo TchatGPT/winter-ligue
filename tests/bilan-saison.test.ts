@@ -75,8 +75,6 @@ describe('le bilan de la saison', () => {
       if (Math.max(...valeurs) > 0) expect(b.plusGrosGainEnDuel!.flocons).toBe(Math.max(...valeurs));
       if (Math.min(...valeurs) < 0) expect(b.plusGrossePerteEnDuel!.flocons).toBe(-Math.min(...valeurs));
     }
-    const max = Math.max(...db.players.filter((p) => enLice.has(p.id)).map((p) => p.snowflakes));
-    if (max > 0) expect(b.plusGrosSolde!.flocons).toBe(max);
   });
 
   it('en saison 2, montre les six finalistes ; la lanterne rouge a joué au moins la moitié des games du plus assidu', () => {

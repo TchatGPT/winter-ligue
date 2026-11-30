@@ -166,23 +166,39 @@ function couvre(
  * Une plaque de verre dépoli, comme celles de l'overlay : le fond déjà flou
  * transparaît, à peine éclairci, sous une arête claire et un reflet en haut.
  */
-function verre(ctx: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, c: Teintes, accent?: string) {
+function verre(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  l: number,
+  h: number,
+  c: Teintes,
+  accent?: string,
+  barre = false,
+) {
   const r = 20;
   ctx.save();
   arrondi(ctx, x, y, l, h, r);
   ctx.clip();
+  // Une base sombre, presque opaque : le texte se lit quel que soit le fond.
+  ctx.fillStyle = alpha(c.nuit, 0.78);
+  ctx.fillRect(x, y, l, h);
   const fond = ctx.createLinearGradient(x, y, x, y + h);
-  fond.addColorStop(0, alpha(c.frost, 0.13));
-  fond.addColorStop(0.5, alpha(c.frost, 0.06));
-  fond.addColorStop(1, alpha(c.frost, 0.04));
+  fond.addColorStop(0, alpha(c.frost, 0.1));
+  fond.addColorStop(0.5, alpha(c.frost, 0.04));
+  fond.addColorStop(1, alpha(c.frost, 0.02));
   ctx.fillStyle = fond;
   ctx.fillRect(x, y, l, h);
   if (accent) {
     const lueur = ctx.createRadialGradient(x, y, 0, x, y, Math.max(l, h) * 0.9);
-    lueur.addColorStop(0, alpha(accent, 0.2));
+    lueur.addColorStop(0, alpha(accent, 0.22));
     lueur.addColorStop(1, alpha(accent, 0));
     ctx.fillStyle = lueur;
     ctx.fillRect(x, y, l, h);
+    if (barre) {
+      ctx.fillStyle = accent;
+      ctx.fillRect(x, y, 6, h);
+    }
   }
   ctx.restore();
   arrondi(ctx, x + 0.5, y + 0.5, l - 1, h - 1, r);
@@ -211,6 +227,8 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   ]).catch(() => undefined);
   const [art, boosters] = await Promise.all([charge(ILLUSTRATION), charge(BOOSTERS_3D)]);
   const D = (taille: number, poids = 900, espace = 0): Police => ({ taille, poids, famille: display, espace });
+  /** Le texte secondaire : presque blanc, pour se lire à la taille d'un aperçu Discord. */
+  const doux = alpha(c.neige, 0.86);
   const S = (taille: number, poids = 600): Police => ({ taille, poids, famille: sans });
 
   /* ------------------------- Le fond : l'aurore, floutée ------------------------- */
@@ -223,9 +241,9 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
     ctx.restore();
   }
   const voile = ctx.createLinearGradient(0, 0, L, 0);
-  voile.addColorStop(0, alpha(c.bg, 0.35));
-  voile.addColorStop(0.45, alpha(c.bg, 0.62));
-  voile.addColorStop(1, alpha(c.bg, 0.72));
+  voile.addColorStop(0, alpha(c.bg, 0.45));
+  voile.addColorStop(0.45, alpha(c.bg, 0.74));
+  voile.addColorStop(1, alpha(c.bg, 0.82));
   ctx.fillStyle = voile;
   ctx.fillRect(0, 0, L, H);
   const bas = ctx.createLinearGradient(0, H * 0.55, 0, H);
@@ -317,7 +335,7 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
       const y = cy + ch - 112;
       verre(ctx, x, y, pl, 66, c, c.gold);
       texte(ctx, v, x + pl / 2, y + 36, D(30, 900), c.neige, pl - 16, 'center');
-      texte(ctx, n.toUpperCase(), x + pl / 2, y + 56, D(15, 700, 0.1), c.muted, pl - 16, 'center');
+      texte(ctx, n.toUpperCase(), x + pl / 2, y + 56, D(16, 800, 0.1), doux, pl - 16, 'center');
     });
   } else {
     texte(ctx, 'La saison commence', cx + 40, cy + ch - 120, D(48, 900), c.gold, cl - 80);
@@ -358,13 +376,13 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
     const y = 206 + Math.floor(i / 4) * (th + ecart);
     verre(ctx, x, y, tl, th, c, teinte);
     texte(ctx, valeur, x + tl / 2, y + 60, D(50, 900), teinte, tl - 24, 'center');
-    texte(ctx, nom.toUpperCase(), x + tl / 2, y + 88, D(17, 700, 0.12), c.muted, tl - 24, 'center');
+    texte(ctx, nom.toUpperCase(), x + tl / 2, y + 88, D(18, 800, 0.12), doux, tl - 24, 'center');
   });
 
   /* ------------------------- Le reste du classement ------------------------- */
   const yb = 206 + 2 * (th + ecart) + 10;
   // Sous le classement et les distinctions, la bande des duels.
-  const hDuels = 132;
+  const hDuels = 166;
   const hb = cy + ch - hDuels - ecart - yb;
   const demi = (lr - ecart) / 2;
   const finale = b.saison.finalistes > 0;
@@ -392,14 +410,14 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
     ctx.stroke();
     texte(ctx, String(j.rang), x0 + 46, y + pas / 2 + 7, D(24, 900), medaille, 30, 'center');
     texte(ctx, j.pseudo, x0 + 80, y + pas / 2 + 2, D(30, 800), c.neige, demi - 230);
-    texte(ctx, `${j.top1} Top 1 · ${nombre(j.kills)} kills`, x0 + 80, y + pas / 2 + 24, S(15), c.muted, demi - 230);
+    texte(ctx, `${j.top1} Top 1 · ${nombre(j.kills)} kills`, x0 + 80, y + pas / 2 + 26, S(17), doux, demi - 230);
     texte(ctx, `${nombre(j.points)}`, x0 + demi - 28, y + pas / 2 + 4, D(32, 900), c.ink, 120, 'right');
-    texte(ctx, 'PTS', x0 + demi - 28, y + pas / 2 + 24, D(14, 700, 0.12), c.muted, 120, 'right');
+    texte(ctx, 'PTS', x0 + demi - 28, y + pas / 2 + 26, D(16, 800, 0.12), doux, 120, 'right');
   });
-  if (suite.length === 0) texte(ctx, 'Le classement se remplit…', x0 + 28, yb + 100, S(20), c.muted, demi - 56);
+  if (suite.length === 0) texte(ctx, 'Le classement se remplit…', x0 + 28, yb + 100, S(20), doux, demi - 56);
 
   /* ------------------------- Les distinctions ------------------------- */
-  // Six au plus, en deux colonnes : le jeu, les boosters, les flocons.
+  // En deux colonnes ; s'il en reste une seule sur la dernière ligne, elle prend toute la largeur.
   const distinctions: [string, string, string, string][] = [];
   if (b.meilleureGame)
     distinctions.push(['MEILLEURE GAME', b.meilleureGame.pseudo, `${b.meilleureGame.score} pts · ${b.meilleureGame.kills} kills`, c.gold]);
@@ -407,47 +425,55 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   if (b.roiDuTop1) distinctions.push(['ROI DU TOP 1', b.roiDuTop1.pseudo, `${b.roiDuTop1.top1} Top 1`, c.ice]);
   if (b.roiDesBoosters)
     distinctions.push(['ROI DES BOOSTERS', b.roiDesBoosters.pseudo, `${nombre(b.roiDesBoosters.boosters)} boosters ouverts`, c.violet]);
-  if (b.plusGrosSolde) distinctions.push(['PLUS GROS SOLDE', b.plusGrosSolde.pseudo, `${nombre(b.plusGrosSolde.flocons)} flocons`, c.gold]);
   if (b.lanterne) distinctions.push(['LANTERNE ROUGE', b.lanterne.pseudo, `${nombre(b.lanterne.points)} pts · ${b.lanterne.games} games`, c.danger]);
   const dx = x0 + demi + ecart;
   const dg = 10;
   const dl = (demi - dg) / 2;
-  const dh = (hb - 2 * dg) / 3;
-  distinctions.slice(0, 6).forEach(([titre, qui, detail, teinte], i) => {
+  const lignes = Math.max(1, Math.ceil(distinctions.length / 2));
+  const dh = (hb - (lignes - 1) * dg) / lignes;
+  distinctions.forEach(([titre, qui, detail, teinte], i) => {
+    const seule = i === distinctions.length - 1 && i % 2 === 0;
+    const l = seule ? demi : dl;
     const x = dx + (i % 2) * (dl + dg);
     const y = yb + Math.floor(i / 2) * (dh + dg);
-    verre(ctx, x, y, dl, dh, c, teinte);
-    texte(ctx, titre, x + 20, y + 36, D(15, 800, 0.12), teinte, dl - 40);
-    texte(ctx, qui, x + 20, y + dh / 2 + 16, D(30, 800), c.neige, dl - 40);
-    texte(ctx, detail, x + 20, y + dh - 20, S(15), c.muted, dl - 40);
+    verre(ctx, x, y, l, dh, c, teinte, true);
+    texte(ctx, titre, x + 26, y + 40, D(19, 900, 0.1), teinte, l - 46);
+    texte(ctx, qui, x + 26, y + dh / 2 + 20, D(34, 900), c.neige, l - 46);
+    texte(ctx, detail, x + 26, y + dh - 22, S(18, 700), doux, l - 46);
   });
 
   /* ------------------------- Les duels ------------------------- */
+  // Un seul panneau, titré : ce qu'il raconte ne vaut que pour les duels.
   const duels: [string, string, string, string][] = [];
   if (b.roiDesDuels)
-    duels.push(['ROI DES DUELS', b.roiDesDuels.pseudo, `${nombre(b.roiDesDuels.gagnes)} gagnés sur ${nombre(b.roiDesDuels.joues)}`, c.aurora]);
-  if (b.meilleurTauxDuel)
-    duels.push(['MEILLEUR TAUX', b.meilleurTauxDuel.pseudo, `${b.meilleurTauxDuel.taux} % · ${b.meilleurTauxDuel.gagnes} sur ${b.meilleurTauxDuel.joues}`, c.ice]);
+    duels.push(['PLUS DE VICTOIRES', b.roiDesDuels.pseudo, `${nombre(b.roiDesDuels.gagnes)} duels gagnés sur ${nombre(b.roiDesDuels.joues)}`, c.aurora]);
   if (b.moinsDeChanceEnDuel)
-    duels.push(['MOINS DE CHANCE', b.moinsDeChanceEnDuel.pseudo, `${b.moinsDeChanceEnDuel.taux} % · ${b.moinsDeChanceEnDuel.gagnes} sur ${b.moinsDeChanceEnDuel.joues}`, c.violet]);
+    duels.push(['MOINS DE CHANCE', b.moinsDeChanceEnDuel.pseudo, `${b.moinsDeChanceEnDuel.taux} % de victoires · ${b.moinsDeChanceEnDuel.joues} duels`, c.violet]);
   if (b.plusGrosGainEnDuel)
-    duels.push(['PLUS GROS GAIN', b.plusGrosGainEnDuel.pseudo, `+${nombre(b.plusGrosGainEnDuel.flocons)} flocons`, c.gold]);
+    duels.push(['FLOCONS GAGNÉS', b.plusGrosGainEnDuel.pseudo, `+${nombre(b.plusGrosGainEnDuel.flocons)} flocons en duel`, c.gold]);
   if (b.plusGrossePerteEnDuel)
-    duels.push(['PLUS GROSSE PERTE', b.plusGrossePerteEnDuel.pseudo, `−${nombre(b.plusGrossePerteEnDuel.flocons)} flocons`, c.danger]);
+    duels.push(['FLOCONS PERDUS', b.plusGrossePerteEnDuel.pseudo, `−${nombre(b.plusGrossePerteEnDuel.flocons)} flocons en duel`, c.danger]);
   const yd = yb + hb + ecart;
+  verre(ctx, x0, yd, lr, hDuels, c, c.aurora);
+  texte(ctx, 'LES DUELS', x0 + 28, yd + 40, D(24, 800, 0.14), c.aurora, 300);
+  texte(ctx, `${nombre(b.duels)} duels joués`, x0 + lr - 28, yd + 40, S(18, 700), doux, 300, 'right');
   if (duels.length > 0) {
-    const n = 5;
-    const ld = (lr - (n - 1) * dg) / n;
+    const n = Math.max(duels.length, 4);
+    const lc = (lr - 56) / n;
     duels.forEach(([titre, qui, detail, teinte], i) => {
-      const x = x0 + i * (ld + dg);
-      verre(ctx, x, yd, ld, hDuels, c, teinte);
-      texte(ctx, titre, x + 18, yd + 32, D(14, 800, 0.1), teinte, ld - 36);
-      texte(ctx, qui, x + 18, yd + 72, D(26, 800), c.neige, ld - 36);
-      texte(ctx, detail, x + 18, yd + hDuels - 22, S(14), c.muted, ld - 36);
+      const x = x0 + 28 + i * lc;
+      if (i > 0) {
+        ctx.fillStyle = alpha(c.frost, 0.16);
+        ctx.fillRect(x - 12, yd + 66, 1, hDuels - 84);
+      }
+      ctx.fillStyle = teinte;
+      ctx.fillRect(x, yd + 66, 4, 20);
+      texte(ctx, titre, x + 12, yd + 83, D(18, 900, 0.08), teinte, lc - 36);
+      texte(ctx, qui, x, yd + 118, D(30, 900), c.neige, lc - 24);
+      texte(ctx, detail, x, yd + 144, S(16, 700), doux, lc - 24);
     });
   } else {
-    verre(ctx, x0, yd, lr, hDuels, c, c.aurora);
-    texte(ctx, 'Aucun duel joué cette saison.', x0 + 28, yd + hDuels / 2 + 8, S(20), c.muted, lr - 56);
+    texte(ctx, 'Aucun duel joué cette saison.', x0 + 28, yd + 104, S(20), doux, lr - 56);
   }
 
   /* ------------------------- Le pied ------------------------- */
