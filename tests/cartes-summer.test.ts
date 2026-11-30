@@ -133,17 +133,17 @@ describe('les boosters de la Summer', () => {
 });
 
 describe('les cartes de toute la ligue', () => {
-  it('« Pluie Blanche » verse 100 flocons à chacun, au grand livre', () => {
+  it('« Pluie Blanche » verse 250 flocons à chacun, au grand livre', () => {
     const db = base('a', 'b', 'c');
     // Un solde déjà garni : le compte rendu dit ce qui est versé, pas le solde
     // (17/11/2026 — il écrivait « +6 405 flocons »).
     for (const p of db.players) p.snowflakes = 6_305;
     const o = ouvre(db, 'flocon-de-plus', ['a', 'b', 'c']);
     for (const id of ['a', 'b', 'c']) {
-      expect(db.players.find((p) => p.id === id)!.snowflakes).toBe(6_405);
+      expect(db.players.find((p) => p.id === id)!.snowflakes).toBe(6_555);
       expect(db.ledger.filter((l) => l.playerId === id && l.refId === o)).toHaveLength(1);
     }
-    expect(cartesDe(db, o).every((c) => c.resultat === '+100 flocons')).toBe(true);
+    expect(cartesDe(db, o).every((c) => c.resultat === '+250 flocons')).toBe(true);
   });
 
   it('« Meilleure game ×1,5 » relève la meilleure game libre de chacun', () => {

@@ -443,11 +443,12 @@ export const CARDS: readonly CardDefinition[] = [
     // Changée le 12/11/2026 : plus de game sup, 100 flocons pour chacun.
     id: 'flocon-de-plus',
     name: 'Pluie Blanche',
-    subtitle: '+100 flocons pour tous',
+    subtitle: '+250 flocons pour tous',
     rarity: 'C',
     glyph: '❄️',
-    description: '+100 flocons pour chaque joueur.',
-    effect: { kind: 'roue', action: { quoi: 'flocons', montant: 100 } },
+    description: '+250 flocons pour chaque joueur.',
+    // 250 depuis le 30/11/2026 (100 avant).
+    effect: { kind: 'roue', action: { quoi: 'flocons', montant: 250 } },
     nature: 'bonus',
     power: 6,
     packs: ['commu'],
