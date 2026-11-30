@@ -42,6 +42,12 @@ export interface BilanSaison {
   roiDesDuels: { pseudo: string; gagnes: number; joues: number } | null;
   /** Le meilleur taux de victoire en duel, parmi ceux qui en ont joué `DUELS_POUR_LE_TAUX`. */
   meilleurTauxDuel: { pseudo: string; taux: number; gagnes: number; joues: number } | null;
+  /** Le pire taux de victoire en duel, parmi ceux qui en ont joué `DUELS_POUR_LE_TAUX` — jamais le meilleur. */
+  moinsDeChanceEnDuel: { pseudo: string; taux: number; gagnes: number; joues: number } | null;
+  /** Le plus de flocons gagnés en duel, net : les mises gagnées moins les mises perdues. */
+  plusGrosGainEnDuel: { pseudo: string; flocons: number; joues: number } | null;
+  /** Le plus de flocons perdus en duel, net (`flocons` est positif : ce qu'il a perdu). */
+  plusGrossePerteEnDuel: { pseudo: string; flocons: number; joues: number } | null;
   /** Le plus gros solde de flocons. */
   plusGrosSolde: { pseudo: string; flocons: number } | null;
   boostersOuverts: number;
@@ -83,6 +89,8 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
   }
   const duels = db.batailles.filter((b) => b.statut === 'TERMINEE' && b.adversaireId && b.adversaireId !== CAMP_BOT);
   const parDuel = new Map<string, { gagnes: number; joues: number }>();
+  // Le bilan en flocons : la mise de l'autre gagnée, la sienne perdue.
+  const netDuel = new Map<string, number>();
   for (const d of duels) {
     for (const id of [d.hoteId, d.adversaireId!]) {
       if (!enLice.has(id)) continue;
@@ -90,15 +98,23 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
       s.joues += 1;
       if (d.vainqueurId === id) s.gagnes += 1;
       parDuel.set(id, s);
+      netDuel.set(id, (netDuel.get(id) ?? 0) + (d.vainqueurId === id ? d.mise : -d.mise));
     }
   }
   const rangDe = new Map(classement.map((r) => [r.id, r.rank]));
   const parRang = (a: string, b: string) => (rangDe.get(a) ?? 0) - (rangDe.get(b) ?? 0);
   const [boosteur] = [...ouverts].sort((a, b) => b[1] - a[1] || parRang(a[0], b[0]));
   const [duelliste] = [...parDuel].sort((a, b) => b[1].gagnes - a[1].gagnes || a[1].joues - b[1].joues || parRang(a[0], b[0]));
-  const [taux] = [...parDuel]
-    .filter(([, s]) => s.joues >= DUELS_POUR_LE_TAUX)
-    .sort((a, b) => b[1].gagnes / b[1].joues - a[1].gagnes / a[1].joues || b[1].joues - a[1].joues || parRang(a[0], b[0]));
+  const assezDeDuels = [...parDuel].filter(([, s]) => s.joues >= DUELS_POUR_LE_TAUX);
+  const [taux] = [...assezDeDuels].sort(
+    (a, b) => b[1].gagnes / b[1].joues - a[1].gagnes / a[1].joues || b[1].joues - a[1].joues || parRang(a[0], b[0]),
+  );
+  const [malchance] = [...assezDeDuels].sort(
+    (a, b) => a[1].gagnes / a[1].joues - b[1].gagnes / b[1].joues || b[1].joues - a[1].joues || parRang(a[0], b[0]),
+  );
+  const nets = [...netDuel].sort((a, b) => b[1] - a[1] || parRang(a[0], b[0]));
+  const gain = nets[0];
+  const perte = nets.at(-1);
   const riche = classement
     .map((r) => db.players.find((p) => p.id === r.id))
     .filter((p) => p !== undefined)
@@ -135,6 +151,14 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
     meilleurTauxDuel: taux
       ? { pseudo: pseudoDe(taux[0]), taux: Math.round((taux[1].gagnes / taux[1].joues) * 100), ...taux[1] }
       : null,
+    moinsDeChanceEnDuel:
+      malchance && malchance[0] !== taux?.[0]
+        ? { pseudo: pseudoDe(malchance[0]), taux: Math.round((malchance[1].gagnes / malchance[1].joues) * 100), ...malchance[1] }
+        : null,
+    plusGrosGainEnDuel:
+      gain && gain[1] > 0 ? { pseudo: pseudoDe(gain[0]), flocons: gain[1], joues: parDuel.get(gain[0])!.joues } : null,
+    plusGrossePerteEnDuel:
+      perte && perte[1] < 0 ? { pseudo: pseudoDe(perte[0]), flocons: -perte[1], joues: parDuel.get(perte[0])!.joues } : null,
     plusGrosSolde: riche && riche.snowflakes > 0 ? { pseudo: riche.pseudo, flocons: riche.snowflakes } : null,
     boostersOuverts: db.ouvertures.length,
     duels: db.batailles.filter((b) => b.statut === 'TERMINEE').length,

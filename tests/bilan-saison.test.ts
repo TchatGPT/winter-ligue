@@ -56,6 +56,25 @@ describe('le bilan de la saison', () => {
       expect(b.meilleurTauxDuel.joues).toBeGreaterThanOrEqual(DUELS_POUR_LE_TAUX);
       expect(b.meilleurTauxDuel.taux).toBe(Math.round((b.meilleurTauxDuel.gagnes / b.meilleurTauxDuel.joues) * 100));
     }
+    // Le moins de chance : jamais le même que le meilleur taux, et pas meilleur que lui.
+    if (b.moinsDeChanceEnDuel) {
+      expect(b.moinsDeChanceEnDuel.joues).toBeGreaterThanOrEqual(DUELS_POUR_LE_TAUX);
+      expect(b.moinsDeChanceEnDuel.pseudo).not.toBe(b.meilleurTauxDuel?.pseudo);
+      expect(b.moinsDeChanceEnDuel.taux).toBeLessThanOrEqual(b.meilleurTauxDuel!.taux);
+    }
+    // Les flocons de duel, net : la mise de l'autre gagnée, la sienne perdue.
+    const net = new Map<string, number>();
+    for (const d of db.batailles) {
+      if (d.statut !== 'TERMINEE' || !d.adversaireId) continue;
+      for (const id of [d.hoteId, d.adversaireId]) {
+        if (enLice.has(id)) net.set(id, (net.get(id) ?? 0) + (d.vainqueurId === id ? d.mise : -d.mise));
+      }
+    }
+    if (net.size > 0) {
+      const valeurs = [...net.values()];
+      if (Math.max(...valeurs) > 0) expect(b.plusGrosGainEnDuel!.flocons).toBe(Math.max(...valeurs));
+      if (Math.min(...valeurs) < 0) expect(b.plusGrossePerteEnDuel!.flocons).toBe(-Math.min(...valeurs));
+    }
     const max = Math.max(...db.players.filter((p) => enLice.has(p.id)).map((p) => p.snowflakes));
     if (max > 0) expect(b.plusGrosSolde!.flocons).toBe(max);
   });

@@ -14,7 +14,8 @@ import type { BilanSaison } from '@/lib/services/bilanSaison';
  */
 
 const L = 1600;
-const H = 1000;
+/** 1 150 depuis le 30/11/2026 (1 000 avant) : une bande pour les duels, sous les distinctions. */
+const H = 1150;
 
 /** Des images du site, de même origine : l'image se copie sans être « salie ». */
 const ILLUSTRATION = '/cartes/couronnes-de-givre.webp';
@@ -256,7 +257,7 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   const cx = 56;
   const cy = 56;
   const cl = 500;
-  const ch = 888;
+  const ch = H - 112;
   const cr = 30;
   const champion = b.tete[0];
   ctx.save();
@@ -362,7 +363,9 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
 
   /* ------------------------- Le reste du classement ------------------------- */
   const yb = 206 + 2 * (th + ecart) + 10;
-  const hb = 56 + 888 - yb;
+  // Sous le classement et les distinctions, la bande des duels.
+  const hDuels = 132;
+  const hb = cy + ch - hDuels - ecart - yb;
   const demi = (lr - ecart) / 2;
   const finale = b.saison.finalistes > 0;
   verre(ctx, x0, yb, demi, hb, c, c.gold);
@@ -396,7 +399,7 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   if (suite.length === 0) texte(ctx, 'Le classement se remplit…', x0 + 28, yb + 100, S(20), c.muted, demi - 56);
 
   /* ------------------------- Les distinctions ------------------------- */
-  // Huit au plus, en deux colonnes : le jeu, puis les boosters, les duels et les flocons.
+  // Six au plus, en deux colonnes : le jeu, les boosters, les flocons.
   const distinctions: [string, string, string, string][] = [];
   if (b.meilleureGame)
     distinctions.push(['MEILLEURE GAME', b.meilleureGame.pseudo, `${b.meilleureGame.score} pts · ${b.meilleureGame.kills} kills`, c.gold]);
@@ -404,24 +407,48 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   if (b.roiDuTop1) distinctions.push(['ROI DU TOP 1', b.roiDuTop1.pseudo, `${b.roiDuTop1.top1} Top 1`, c.ice]);
   if (b.roiDesBoosters)
     distinctions.push(['ROI DES BOOSTERS', b.roiDesBoosters.pseudo, `${nombre(b.roiDesBoosters.boosters)} boosters ouverts`, c.violet]);
-  if (b.roiDesDuels)
-    distinctions.push(['ROI DES DUELS', b.roiDesDuels.pseudo, `${nombre(b.roiDesDuels.gagnes)} duels gagnés sur ${nombre(b.roiDesDuels.joues)}`, c.aurora]);
-  if (b.meilleurTauxDuel)
-    distinctions.push(['MEILLEUR TAUX EN DUEL', b.meilleurTauxDuel.pseudo, `${b.meilleurTauxDuel.taux} % · ${b.meilleurTauxDuel.gagnes} sur ${b.meilleurTauxDuel.joues}`, c.ice]);
   if (b.plusGrosSolde) distinctions.push(['PLUS GROS SOLDE', b.plusGrosSolde.pseudo, `${nombre(b.plusGrosSolde.flocons)} flocons`, c.gold]);
   if (b.lanterne) distinctions.push(['LANTERNE ROUGE', b.lanterne.pseudo, `${nombre(b.lanterne.points)} pts · ${b.lanterne.games} games`, c.danger]);
   const dx = x0 + demi + ecart;
   const dg = 10;
   const dl = (demi - dg) / 2;
-  const dh = (hb - 3 * dg) / 4;
-  distinctions.slice(0, 8).forEach(([titre, qui, detail, teinte], i) => {
+  const dh = (hb - 2 * dg) / 3;
+  distinctions.slice(0, 6).forEach(([titre, qui, detail, teinte], i) => {
     const x = dx + (i % 2) * (dl + dg);
     const y = yb + Math.floor(i / 2) * (dh + dg);
     verre(ctx, x, y, dl, dh, c, teinte);
-    texte(ctx, titre, x + 18, y + 30, D(14, 800, 0.12), teinte, dl - 36);
-    texte(ctx, qui, x + 18, y + 64, D(27, 800), c.neige, dl - 36);
-    texte(ctx, detail, x + 18, y + dh - 16, S(14), c.muted, dl - 36);
+    texte(ctx, titre, x + 20, y + 36, D(15, 800, 0.12), teinte, dl - 40);
+    texte(ctx, qui, x + 20, y + dh / 2 + 16, D(30, 800), c.neige, dl - 40);
+    texte(ctx, detail, x + 20, y + dh - 20, S(15), c.muted, dl - 40);
   });
+
+  /* ------------------------- Les duels ------------------------- */
+  const duels: [string, string, string, string][] = [];
+  if (b.roiDesDuels)
+    duels.push(['ROI DES DUELS', b.roiDesDuels.pseudo, `${nombre(b.roiDesDuels.gagnes)} gagnés sur ${nombre(b.roiDesDuels.joues)}`, c.aurora]);
+  if (b.meilleurTauxDuel)
+    duels.push(['MEILLEUR TAUX', b.meilleurTauxDuel.pseudo, `${b.meilleurTauxDuel.taux} % · ${b.meilleurTauxDuel.gagnes} sur ${b.meilleurTauxDuel.joues}`, c.ice]);
+  if (b.moinsDeChanceEnDuel)
+    duels.push(['MOINS DE CHANCE', b.moinsDeChanceEnDuel.pseudo, `${b.moinsDeChanceEnDuel.taux} % · ${b.moinsDeChanceEnDuel.gagnes} sur ${b.moinsDeChanceEnDuel.joues}`, c.violet]);
+  if (b.plusGrosGainEnDuel)
+    duels.push(['PLUS GROS GAIN', b.plusGrosGainEnDuel.pseudo, `+${nombre(b.plusGrosGainEnDuel.flocons)} flocons`, c.gold]);
+  if (b.plusGrossePerteEnDuel)
+    duels.push(['PLUS GROSSE PERTE', b.plusGrossePerteEnDuel.pseudo, `−${nombre(b.plusGrossePerteEnDuel.flocons)} flocons`, c.danger]);
+  const yd = yb + hb + ecart;
+  if (duels.length > 0) {
+    const n = 5;
+    const ld = (lr - (n - 1) * dg) / n;
+    duels.forEach(([titre, qui, detail, teinte], i) => {
+      const x = x0 + i * (ld + dg);
+      verre(ctx, x, yd, ld, hDuels, c, teinte);
+      texte(ctx, titre, x + 18, yd + 32, D(14, 800, 0.1), teinte, ld - 36);
+      texte(ctx, qui, x + 18, yd + 72, D(26, 800), c.neige, ld - 36);
+      texte(ctx, detail, x + 18, yd + hDuels - 22, S(14), c.muted, ld - 36);
+    });
+  } else {
+    verre(ctx, x0, yd, lr, hDuels, c, c.aurora);
+    texte(ctx, 'Aucun duel joué cette saison.', x0 + 28, yd + hDuels / 2 + 8, S(20), c.muted, lr - 56);
+  }
 
   /* ------------------------- Le pied ------------------------- */
   texte(
