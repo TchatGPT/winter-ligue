@@ -45,14 +45,13 @@ export default async function ClassementPage() {
             .map((p) => ({ id: p.id, pseudo: p.pseudo, activision: p.activisionId }))
             .sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr'))
         : [],
-      // Les Boosters Perso en attente de chaque joueur : la modération les
-      // règle sous le pseudo, dans le classement. Personne d'autre ne les voit.
-      boostersPerso: moderateur
-        ? db.packsDus.reduce<Record<string, number>>((n, p) => {
-            if (p.packId === 'perso' && p.joueurId && p.ouvertureId === null) n[p.joueurId] = (n[p.joueurId] ?? 0) + 1;
-            return n;
-          }, {})
-        : null,
+      // Les Boosters Perso en attente de chaque joueur, sous son pseudo dans le
+      // classement : tout le monde les voit (30/11/2026), seule la modération
+      // les règle (− et +).
+      boostersPerso: db.packsDus.reduce<Record<string, number>>((n, p) => {
+        if (p.packId === 'perso' && p.joueurId && p.ouvertureId === null) n[p.joueurId] = (n[p.joueurId] ?? 0) + 1;
+        return n;
+      }, {}),
     })),
   ]);
 
@@ -86,7 +85,7 @@ export default async function ClassementPage() {
         <Classement
           rows={ranking}
           soldeMax={subs.saison.soldeMax}
-          boostersPerso={subs.boostersPerso ? { parJoueur: subs.boostersPerso } : undefined}
+          boostersPerso={{ parJoueur: subs.boostersPerso, modifiable: moderateur }}
           outils={
             moderateur ? (
               // La clé : cet élément traverse la frontière serveur → client et se

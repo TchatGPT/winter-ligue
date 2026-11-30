@@ -359,7 +359,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **anonymes** y vont aussi (18/11/2026) : tous ensemble, un donateur « Anonyme »
   (`DONATEUR_ANONYME`, `donateurDe`), même règle — cinq subs offerts d'un coup, ou un T3. Pour l'offrir à un autre,
   la modération fait − chez l'un et + chez l'autre, sous le pseudo dans le classement
-  (`ajusteBoostersPerso`) ; plus de − / + dans Modération → Joueurs.
+  (`ajusteBoostersPerso`) ; plus de − / + dans Modération → Joueurs. Le nombre, lui, se lit par
+  tous sous le pseudo, sans − ni + (30/11/2026 : les joueurs ne voyaient pas leurs boosters).
 - **Les boosters cadeau en duel** (30/11/2026) : au tableau de bord, « Activer en duel » met en jeu
   tous les boosters cadeau qui restent à un viewer (`regleBoostersEnDuel`, `config.boostersEnDuel`),
   « Retirer des duels » les en sort. Chaque duel gagné a alors **5 %** de chance (20 % le premier jour)

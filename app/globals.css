@@ -6106,6 +6106,13 @@
   .compteur-perso-classement[data-vide] {
     background: transparent;
   }
+  /* Sans − ni + : le nombre seul, pour les joueurs (30/11/2026). */
+  .compteur-perso-classement[data-lecture] {
+    padding: 0.3rem 0.75rem;
+  }
+  .compteur-perso-classement[data-lecture] .compteur-perso-libelle {
+    margin-right: 0;
+  }
   .compteur-perso-libelle {
     margin-right: 0.2rem;
     font-family: var(--font-display);

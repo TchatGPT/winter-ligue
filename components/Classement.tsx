@@ -108,9 +108,14 @@ const plat = pourChercher;
  * `outils` : ce que la modération pose dans l'entête, à côté de la recherche
  * — la saisie par capture. Pour tout le monde d'autre, rien.
  */
-/** Les Boosters Perso en attente de chaque joueur — pour la modération seulement. */
+/**
+ * Les Boosters Perso en attente de chaque joueur : tout le monde les voit sous
+ * le pseudo (30/11/2026) ; la modération seule les règle (`modifiable`).
+ */
 export interface BoostersPersoModeration {
   parJoueur: Record<string, number>;
+  /** La modération : − et + à côté du nombre. */
+  modifiable?: boolean;
 }
 
 export function Classement({
@@ -188,7 +193,7 @@ export function Classement({
     <section
       className="glass tableau-verre @container relative"
       aria-label="Classement général"
-      data-moderation={boostersPerso ? '' : undefined}
+      data-moderation={boostersPerso?.modifiable ? '' : undefined}
     >
       <SnowCap radius="var(--r-lg)" seed="classement" />
 
@@ -543,8 +548,8 @@ function Pseudo({ row }: { row: RankingRow }) {
 }
 
 /**
- * Le compteur de Boosters Perso d'un joueur, sous son pseudo — pour la
- * modération seulement : − en retire un, + en ajoute un.
+ * Le compteur de Boosters Perso d'un joueur, sous son pseudo. Tout le monde le
+ * lit ; pour la modération, − en retire un, + en ajoute un.
  *
  * Les subs payés y mettent d'office ce qu'ils valent, à qui les a payés. Quand
  * celui-là veut offrir le sien à un autre, la modération fait − chez lui et +
@@ -583,12 +588,31 @@ function CompteurPerso({ row, moderation }: { row: RankingRow; moderation: Boost
     }
   }
 
+  const libelle = (
+    <span className="compteur-perso-libelle">
+      <span className="num">{n}</span> Booster{n > 1 ? 's' : ''} Perso
+    </span>
+  );
+  // Un joueur, un visiteur : le nombre seul, sans − ni +.
+  if (!moderation.modifiable) {
+    return (
+      <span className="compteur-perso-ligne">
+        <span
+          className="compteur-perso compteur-perso-classement"
+          data-lecture=""
+          data-vide={n === 0 ? '' : undefined}
+          title={`${n} Booster${n > 1 ? 's' : ''} Perso à ouvrir`}
+        >
+          {libelle}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span className="compteur-perso-ligne">
       <span className="compteur-perso compteur-perso-classement" data-vide={n === 0 ? '' : undefined}>
-        <span className="compteur-perso-libelle">
-          <span className="num">{n}</span> Booster{n > 1 ? 's' : ''} Perso
-        </span>
+        {libelle}
         <button
           type="button"
           aria-label={`Retirer un Booster Perso à ${row.pseudo}`}
