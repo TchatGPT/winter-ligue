@@ -362,7 +362,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`ajusteBoostersPerso`) ; plus de − / + dans Modération → Joueurs.
 - **Les boosters cadeau en duel** (30/11/2026) : au tableau de bord, « Activer en duel » met en jeu
   tous les boosters cadeau qui restent à un viewer (`regleBoostersEnDuel`, `config.boostersEnDuel`),
-  « Retirer des duels » les en sort. Chaque duel gagné a alors **20 %** de chance
+  « Retirer des duels » les en sort. Chaque duel gagné a alors **5 %** de chance (20 % le premier jour)
   (`DUEL.chanceBoosterCadeau`) d'en faire tomber un, en plus du pot (`tireBoosterDuel`, dans la
   transaction du duel) : un au plus par duel, sans limite par joueur, quelle que soit la mise ; le
   viewer est tiré en proportion de ce qu'il lui reste. Le booster part dans les Boosters Perso du

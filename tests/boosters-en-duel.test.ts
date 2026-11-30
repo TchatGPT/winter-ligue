@@ -48,8 +48,8 @@ const persoDe = (db: Database, id: string) =>
   db.packsDus.filter((d) => d.packId === 'perso' && d.joueurId === id && d.ouvertureId === null);
 
 describe('les boosters cadeau en duel', () => {
-  it('une victoire sur cinq en fait tomber un', () => {
-    expect(DUEL.chanceBoosterCadeau / WEIGHT_TOTAL).toBe(0.2);
+  it('une victoire sur vingt en fait tomber un (5 %, 20 % le premier jour)', () => {
+    expect(DUEL.chanceBoosterCadeau / WEIGHT_TOTAL).toBe(0.05);
   });
 
   it('se mettent en jeu tous ensemble, et se retirent', () => {

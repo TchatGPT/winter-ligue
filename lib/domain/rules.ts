@@ -827,9 +827,10 @@ export const DUEL = {
   /**
    * Les boosters cadeau mis en jeu dans les duels (30/11/2026) : la chance, sur
    * `WEIGHT_TOTAL`, qu'un duel gagné en fasse tomber un, en plus du pot. Un au
-   * plus par duel ; la mise n'y change rien.
+   * plus par duel ; la mise n'y change rien. 5 % depuis le 30/11/2026 au soir (20 %
+   * le premier jour : 11 boosters partis en quelques duels).
    */
-  chanceBoosterCadeau: 20_000,
+  chanceBoosterCadeau: 5_000,
 } as const;
 
 /* ---------------------------- Le cadeau du jour --------------------------- */

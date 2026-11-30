@@ -613,7 +613,7 @@ export function regleBoostersEnDuel(
 
 /**
  * Un duel gagné peut faire tomber un booster cadeau (30/11/2026) : une chance
- * sur cinq (`DUEL.chanceBoosterCadeau`), tant qu'il en reste en jeu, quelle
+ * sur vingt (`DUEL.chanceBoosterCadeau`), tant qu'il en reste en jeu, quelle
  * que soit la mise. Le booster vient d'un viewer tiré au sort, en proportion
  * de ce qu'il lui reste ; il part dans les Boosters Perso du vainqueur, et
  * garde qui l'a payé (`donDe`), comme un booster donné à la main. Ni la
