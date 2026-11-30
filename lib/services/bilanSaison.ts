@@ -1,7 +1,7 @@
-import type { Database } from '@/lib/db/entities';
+import { CAMP_BOT, type Database } from '@/lib/db/entities';
 import { parametresSaison } from '@/lib/domain/rules';
 import { origineDe } from './effects';
-import { classementDe } from './league';
+import { classementDe, estUnClone } from './league';
 
 /**
  * Le bilan de la saison (18/11/2026) : les chiffres que le visuel de
@@ -36,9 +36,20 @@ export interface BilanSaison {
   meilleureGame: { pseudo: string; score: number; kills: number } | null;
   plusGrosKiller: { pseudo: string; kills: number } | null;
   roiDuTop1: { pseudo: string; top1: number } | null;
+  /** Qui a ouvert le plus de boosters à son nom (Perso, Finisseur). */
+  roiDesBoosters: { pseudo: string; boosters: number } | null;
+  /** Qui a gagné le plus de duels. */
+  roiDesDuels: { pseudo: string; gagnes: number; joues: number } | null;
+  /** Le meilleur taux de victoire en duel, parmi ceux qui en ont joué `DUELS_POUR_LE_TAUX`. */
+  meilleurTauxDuel: { pseudo: string; taux: number; gagnes: number; joues: number } | null;
+  /** Le plus gros solde de flocons. */
+  plusGrosSolde: { pseudo: string; flocons: number } | null;
   boostersOuverts: number;
   duels: number;
 }
+
+/** Les duels qu'il faut avoir joués pour prétendre au meilleur taux de victoire. */
+export const DUELS_POUR_LE_TAUX = 10;
 
 const arrondi = (n: number, chiffres = 1) => Math.round(n * 10 ** chiffres) / 10 ** chiffres;
 
@@ -50,7 +61,8 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
 
   // Les games des joueurs du classement, comptées une fois chacune, chez qui
   // les a jouées : une game échangée reste celle de son joueur.
-  const games = db.games.filter((g) => !g.skipped && enLice.has(origineDe(g)));
+  // Un clone (Mirage Polaire) n'est pas une game jouée : il ne compte pas deux fois.
+  const games = db.games.filter((g) => !g.skipped && !estUnClone(g) && enLice.has(origineDe(g)));
   const kills = games.reduce((n, g) => n + g.kills, 0);
   const points = games.reduce((n, g) => n + g.score, 0);
   const top1 = games.filter((g) => g.placement === 1).length;
@@ -63,6 +75,34 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
   const assidu = Math.max(0, ...ontJoue.map((r) => r.totals.countedGames));
   const dernier = ontJoue.filter((r) => r.totals.countedGames >= Math.max(1, Math.floor(assidu / 2))).at(-1);
   const nbTete = Math.max(6, saison.finalistes);
+
+  // Les boosters ouverts à son nom, et les duels joués entre joueurs.
+  const ouverts = new Map<string, number>();
+  for (const o of db.ouvertures) {
+    if (o.joueurId && enLice.has(o.joueurId)) ouverts.set(o.joueurId, (ouverts.get(o.joueurId) ?? 0) + 1);
+  }
+  const duels = db.batailles.filter((b) => b.statut === 'TERMINEE' && b.adversaireId && b.adversaireId !== CAMP_BOT);
+  const parDuel = new Map<string, { gagnes: number; joues: number }>();
+  for (const d of duels) {
+    for (const id of [d.hoteId, d.adversaireId!]) {
+      if (!enLice.has(id)) continue;
+      const s = parDuel.get(id) ?? { gagnes: 0, joues: 0 };
+      s.joues += 1;
+      if (d.vainqueurId === id) s.gagnes += 1;
+      parDuel.set(id, s);
+    }
+  }
+  const rangDe = new Map(classement.map((r) => [r.id, r.rank]));
+  const parRang = (a: string, b: string) => (rangDe.get(a) ?? 0) - (rangDe.get(b) ?? 0);
+  const [boosteur] = [...ouverts].sort((a, b) => b[1] - a[1] || parRang(a[0], b[0]));
+  const [duelliste] = [...parDuel].sort((a, b) => b[1].gagnes - a[1].gagnes || a[1].joues - b[1].joues || parRang(a[0], b[0]));
+  const [taux] = [...parDuel]
+    .filter(([, s]) => s.joues >= DUELS_POUR_LE_TAUX)
+    .sort((a, b) => b[1].gagnes / b[1].joues - a[1].gagnes / a[1].joues || b[1].joues - a[1].joues || parRang(a[0], b[0]));
+  const riche = classement
+    .map((r) => db.players.find((p) => p.id === r.id))
+    .filter((p) => p !== undefined)
+    .sort((a, b) => b.snowflakes - a.snowflakes)[0];
 
   return {
     saison: { numero: saison.numero, nom: saison.nom, periode: saison.periode, finalistes: saison.finalistes },
@@ -90,6 +130,12 @@ export function bilanSaison(db: Readonly<Database>): BilanSaison {
     meilleureGame: meilleure ? { pseudo: pseudoDe(origineDe(meilleure)), score: meilleure.score, kills: meilleure.kills } : null,
     plusGrosKiller: killer && killer.totals.totalKills > 0 ? { pseudo: killer.pseudo, kills: killer.totals.totalKills } : null,
     roiDuTop1: roi && roi.totals.top1 > 0 ? { pseudo: roi.pseudo, top1: roi.totals.top1 } : null,
+    roiDesBoosters: boosteur ? { pseudo: pseudoDe(boosteur[0]), boosters: boosteur[1] } : null,
+    roiDesDuels: duelliste && duelliste[1].gagnes > 0 ? { pseudo: pseudoDe(duelliste[0]), ...duelliste[1] } : null,
+    meilleurTauxDuel: taux
+      ? { pseudo: pseudoDe(taux[0]), taux: Math.round((taux[1].gagnes / taux[1].joues) * 100), ...taux[1] }
+      : null,
+    plusGrosSolde: riche && riche.snowflakes > 0 ? { pseudo: riche.pseudo, flocons: riche.snowflakes } : null,
     boostersOuverts: db.ouvertures.length,
     duels: db.batailles.filter((b) => b.statut === 'TERMINEE').length,
   };

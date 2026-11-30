@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDatabase } from '@/lib/db/store';
 import { parametresSaison } from '@/lib/domain/rules';
-import { bilanSaison } from '@/lib/services/bilanSaison';
+import { bilanSaison, DUELS_POUR_LE_TAUX } from '@/lib/services/bilanSaison';
 import { ajouteDonneesFictives } from '@/lib/services/donneesFictives';
 import { classementDe } from '@/lib/services/league';
 
@@ -34,6 +34,30 @@ describe('le bilan de la saison', () => {
     expect(b.top3).toBeGreaterThanOrEqual(b.top1);
     expect(b.killsParGame).toBeCloseTo(b.kills / b.games, 1);
     expect(b.subs).toBe(db.config.totalSubs);
+  });
+
+  it('nomme le roi des boosters, celui des duels et le meilleur taux en duel', () => {
+    const db = ligue(1);
+    const b = bilanSaison(db);
+    const enLice = new Set(classementDe(db).map((r) => r.id));
+    // Le roi des boosters : personne n'en a ouvert plus que lui.
+    const ouverts = new Map<string, number>();
+    for (const o of db.ouvertures) if (o.joueurId && enLice.has(o.joueurId)) ouverts.set(o.joueurId, (ouverts.get(o.joueurId) ?? 0) + 1);
+    if (ouverts.size > 0) expect(b.roiDesBoosters!.boosters).toBe(Math.max(...ouverts.values()));
+    // Le roi des duels : personne n'en a gagné plus que lui.
+    const gagnes = new Map<string, number>();
+    for (const d of db.batailles) if (d.statut === 'TERMINEE' && d.vainqueurId) gagnes.set(d.vainqueurId, (gagnes.get(d.vainqueurId) ?? 0) + 1);
+    if (b.roiDesDuels) {
+      expect(b.roiDesDuels.gagnes).toBe(Math.max(...gagnes.values()));
+      expect(b.roiDesDuels.joues).toBeGreaterThanOrEqual(b.roiDesDuels.gagnes);
+    }
+    // Le meilleur taux : seulement à partir de dix duels.
+    if (b.meilleurTauxDuel) {
+      expect(b.meilleurTauxDuel.joues).toBeGreaterThanOrEqual(DUELS_POUR_LE_TAUX);
+      expect(b.meilleurTauxDuel.taux).toBe(Math.round((b.meilleurTauxDuel.gagnes / b.meilleurTauxDuel.joues) * 100));
+    }
+    const max = Math.max(...db.players.filter((p) => enLice.has(p.id)).map((p) => p.snowflakes));
+    if (max > 0) expect(b.plusGrosSolde!.flocons).toBe(max);
   });
 
   it('en saison 2, montre les six finalistes ; la lanterne rouge a joué au moins la moitié des games du plus assidu', () => {

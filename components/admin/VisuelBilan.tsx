@@ -85,7 +85,8 @@ function hasard(graine: number) {
   };
 }
 
-const nombre = (n: number) => n.toLocaleString('fr-FR');
+/** Un nombre à la française ; l'espace fine des milliers, que la police ne dessine pas, devient une espace. */
+const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/ /g, ' ');
 
 /**
  * Une couleur du site, rendue transparente. Le navigateur la lit, quelle que
@@ -395,20 +396,31 @@ async function dessine(canvas: HTMLCanvasElement, b: BilanSaison) {
   if (suite.length === 0) texte(ctx, 'Le classement se remplit…', x0 + 28, yb + 100, S(20), c.muted, demi - 56);
 
   /* ------------------------- Les distinctions ------------------------- */
+  // Huit au plus, en deux colonnes : le jeu, puis les boosters, les duels et les flocons.
   const distinctions: [string, string, string, string][] = [];
   if (b.meilleureGame)
     distinctions.push(['MEILLEURE GAME', b.meilleureGame.pseudo, `${b.meilleureGame.score} pts · ${b.meilleureGame.kills} kills`, c.gold]);
   if (b.plusGrosKiller) distinctions.push(['PLUS GROS KILLER', b.plusGrosKiller.pseudo, `${nombre(b.plusGrosKiller.kills)} kills`, c.aurora]);
   if (b.roiDuTop1) distinctions.push(['ROI DU TOP 1', b.roiDuTop1.pseudo, `${b.roiDuTop1.top1} Top 1`, c.ice]);
+  if (b.roiDesBoosters)
+    distinctions.push(['ROI DES BOOSTERS', b.roiDesBoosters.pseudo, `${nombre(b.roiDesBoosters.boosters)} boosters ouverts`, c.violet]);
+  if (b.roiDesDuels)
+    distinctions.push(['ROI DES DUELS', b.roiDesDuels.pseudo, `${nombre(b.roiDesDuels.gagnes)} duels gagnés sur ${nombre(b.roiDesDuels.joues)}`, c.aurora]);
+  if (b.meilleurTauxDuel)
+    distinctions.push(['MEILLEUR TAUX EN DUEL', b.meilleurTauxDuel.pseudo, `${b.meilleurTauxDuel.taux} % · ${b.meilleurTauxDuel.gagnes} sur ${b.meilleurTauxDuel.joues}`, c.ice]);
+  if (b.plusGrosSolde) distinctions.push(['PLUS GROS SOLDE', b.plusGrosSolde.pseudo, `${nombre(b.plusGrosSolde.flocons)} flocons`, c.gold]);
   if (b.lanterne) distinctions.push(['LANTERNE ROUGE', b.lanterne.pseudo, `${nombre(b.lanterne.points)} pts · ${b.lanterne.games} games`, c.danger]);
   const dx = x0 + demi + ecart;
-  const dh = (hb - 3 * 12) / 4;
-  distinctions.slice(0, 4).forEach(([titre, qui, detail, teinte], i) => {
-    const y = yb + i * (dh + 12);
-    verre(ctx, dx, y, demi, dh, c, teinte);
-    texte(ctx, titre, dx + 26, y + 34, D(17, 800, 0.14), teinte, demi - 52);
-    texte(ctx, qui, dx + 26, y + 70, D(34, 800), c.neige, demi - 52);
-    texte(ctx, detail, dx + 26, y + dh - 16, S(16), c.muted, demi - 52);
+  const dg = 10;
+  const dl = (demi - dg) / 2;
+  const dh = (hb - 3 * dg) / 4;
+  distinctions.slice(0, 8).forEach(([titre, qui, detail, teinte], i) => {
+    const x = dx + (i % 2) * (dl + dg);
+    const y = yb + Math.floor(i / 2) * (dh + dg);
+    verre(ctx, x, y, dl, dh, c, teinte);
+    texte(ctx, titre, x + 18, y + 30, D(14, 800, 0.12), teinte, dl - 36);
+    texte(ctx, qui, x + 18, y + 64, D(27, 800), c.neige, dl - 36);
+    texte(ctx, detail, x + 18, y + dh - 16, S(14), c.muted, dl - 36);
   });
 
   /* ------------------------- Le pied ------------------------- */
