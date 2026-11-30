@@ -25,15 +25,16 @@ import 'server-only';
  */
 
 import { chaineDeLaLigue } from '@/lib/auth/twitch';
-import type { Database, OuverturePack, PackDu, Player, SubTwitch } from '@/lib/db/entities';
+import type { BoosterGagneEnDuel, Database, OuverturePack, PackDu, Player, SubTwitch } from '@/lib/db/entities';
 import { gamesAuTirage, type TirageJoueurs } from '@/lib/domain/tirage';
-import { persoEnAttente, type PersoEnAttente } from '@/lib/domain/twitchSubs';
+import { DONATEUR_ANONYME, persoEnAttente, type PersoEnAttente } from '@/lib/domain/twitchSubs';
 import { newId } from '@/lib/db/store';
 import { estUneCourse, getCard, getPack, joueursTires, momentDe, PACKS } from '@/lib/domain/catalog';
-import { pick, tirePack } from '@/lib/domain/rng';
+import { pick, secureInt, tirePack } from '@/lib/domain/rng';
 import {
   ACHAT_PERSO,
   chanceDe,
+  DUEL,
   gamesPourFiger,
   soldeMaxDe,
   parametresSaison,
@@ -303,6 +304,7 @@ export function donneBoosterCadeau(
       du.raison = `booster cadeau, de ${source.pseudo}`;
       du.donDe = choix.donateur;
     }
+    rabotteEnDuel(db, choix.donateur, siens.length - nombre);
     const boostersPerso = db.packsDus.filter(
       (p) => p.packId === 'perso' && p.joueurId === joueur.id && p.ouvertureId === null,
     ).length;
@@ -343,6 +345,7 @@ export function donneBoosterCadeau(
       du.donDe = source.twitchId;
     }
     if (pris > 0) payeurs.push(source.pseudo);
+    rabotteEnDuel(db, source.twitchId, source.restants - pris);
     reste -= pris;
     if (reste === 0) break;
   }
@@ -527,6 +530,131 @@ export function joueursEnLice(db: Database): Player[] {
 
 /** La clé d'un compte qui ne joue pas, comme source de boosters cadeau (`donDe`). */
 export const SOURCE_HORS_LIGUE = 'joueur:';
+
+/* --------------------- Les boosters cadeau en duel --------------------- */
+
+/**
+ * Toute la réserve des boosters cadeau : ceux des viewers (d'après le
+ * registre, lu à part) et ceux des comptes qui ne jouent pas.
+ */
+export function reserveCadeau(db: Database, registre: readonly SubTwitch[]): PersoEnAttente[] {
+  const inscrits = new Set(db.players.map((p) => p.twitchId).filter((id): id is string => Boolean(id)));
+  return [...persoEnAttente(registre, inscrits, boostersCadeauDonnes(db)), ...reserveHorsLigue(db)];
+}
+
+/** Les boosters cadeau encore à gagner dans les duels, tous viewers confondus. */
+export function boostersEnDuel(db: Database): number {
+  return Object.values(db.config.boostersEnDuel ?? {}).reduce((n, s) => n + s.nombre, 0);
+}
+
+/** Ce qui reste en jeu pour une source ne dépasse jamais ce qui lui reste vraiment. */
+function rabotteEnDuel(db: Database, cle: string, restants: number): void {
+  const enDuel = db.config.boostersEnDuel ?? {};
+  const s = enDuel[cle];
+  if (!s) return;
+  if (restants <= 0) {
+    db.config.boostersEnDuel = Object.fromEntries(Object.entries(enDuel).filter(([k]) => k !== cle));
+  } else if (s.nombre > restants) {
+    db.config.boostersEnDuel = { ...enDuel, [cle]: { ...s, nombre: restants } };
+  }
+}
+
+/**
+ * Sort une source des duels sans rien dire : un viewer qui s'inscrit reçoit
+ * ce qui reste, un compte qui se remet à jouer retrouve ses boosters.
+ */
+export function oublieEnDuel(db: Database, cle: string): void {
+  rabotteEnDuel(db, cle, 0);
+}
+
+/**
+ * Met en jeu dans les duels les boosters cadeau d'un viewer (30/11/2026) —
+ * tous ceux qui lui restent —, ou les en retire. Le registre se lit hors de
+ * la base : on le passe. À appeler dans une transaction.
+ */
+export function regleBoostersEnDuel(
+  db: Database,
+  registre: readonly SubTwitch[],
+  cle: string,
+  actif: boolean,
+  auteur: string,
+): { nombre: number; pseudo: string } {
+  const enDuel = db.config.boostersEnDuel ?? {};
+  if (!actif) {
+    const s = enDuel[cle];
+    if (!s) throw new PackError('Ces boosters ne sont pas en jeu dans les duels.', 'AUCUN_DU');
+    oublieEnDuel(db, cle);
+    audit(db, auteur, 'BOOSTERS_EN_DUEL', null, `Boosters cadeau de ${s.pseudo} retirés des duels (${s.nombre})`);
+    return { nombre: 0, pseudo: s.pseudo };
+  }
+  const source = reserveCadeau(db, registre).find((s) => s.twitchId === cle);
+  if (!source || source.restants === 0) {
+    throw new PackError('Ce viewer n’a plus de booster cadeau à mettre en jeu.', 'AUCUN_DU');
+  }
+  const pseudo = cle === DONATEUR_ANONYME ? 'Anonyme' : source.pseudo;
+  db.config.boostersEnDuel = { ...enDuel, [cle]: { pseudo, nombre: source.restants } };
+  audit(
+    db,
+    auteur,
+    'BOOSTERS_EN_DUEL',
+    null,
+    `${source.restants} booster${source.restants > 1 ? 's' : ''} cadeau de ${pseudo} en jeu dans les duels`,
+  );
+  return { nombre: source.restants, pseudo };
+}
+
+/**
+ * Un duel gagné peut faire tomber un booster cadeau (30/11/2026) : une chance
+ * sur cinq (`DUEL.chanceBoosterCadeau`), tant qu'il en reste en jeu, quelle
+ * que soit la mise. Le booster vient d'un viewer tiré au sort, en proportion
+ * de ce qu'il lui reste ; il part dans les Boosters Perso du vainqueur, et
+ * garde qui l'a payé (`donDe`), comme un booster donné à la main. Ni la
+ * streameuse ni un compte qui ne joue pas n'en gagnent. Tiré par le serveur,
+ * dans la transaction du duel. Renvoie le booster gagné, ou rien.
+ */
+export function tireBoosterDuel(
+  db: Database,
+  vainqueurId: string,
+  alea: (maxExclusif: number) => number = secureInt,
+): BoosterGagneEnDuel | null {
+  const sources = Object.entries(db.config.boostersEnDuel ?? {}).filter(([, s]) => s.nombre > 0);
+  if (sources.length === 0) return null;
+  const joueur = db.players.find((p) => p.id === vainqueurId && p.active);
+  if (!joueur || joueur.horsLigue || estLaStreameuse(joueur, chaineDeLaLigue())) return null;
+  if (alea(WEIGHT_TOTAL) >= DUEL.chanceBoosterCadeau) return null;
+
+  const total = sources.reduce((n, [, s]) => n + s.nombre, 0);
+  let r = alea(total);
+  const [cle, source] = sources.find(([, s]) => (r -= s.nombre) < 0) ?? sources[sources.length - 1];
+
+  let du: PackDu | undefined;
+  if (cle.startsWith(SOURCE_HORS_LIGUE)) {
+    // Un compte qui ne joue pas : un de ses boosters change de main.
+    const compte = db.players.find((p) => SOURCE_HORS_LIGUE + p.id === cle && p.horsLigue);
+    du = compte ? boostersADonner(db, compte.id)[0] : undefined;
+    if (du) {
+      du.joueurId = joueur.id;
+      du.raison = `booster cadeau gagné en duel, de ${source.pseudo}`;
+    }
+  } else {
+    du = ajoutePackDu(db, 'perso', joueur.id, `booster cadeau gagné en duel, payé par ${source.pseudo}`);
+  }
+  if (!du) {
+    // Plus rien chez lui : il sort des duels, et ce duel-ci ne rapporte rien de plus.
+    oublieEnDuel(db, cle);
+    return null;
+  }
+  du.donDe = cle;
+  rabotteEnDuel(db, cle, source.nombre - 1);
+  audit(
+    db,
+    'duel',
+    'BOOSTER_CADEAU_DUEL',
+    joueur.id,
+    `${joueur.pseudo} gagne en duel un booster cadeau payé par ${source.pseudo} (encore ${boostersEnDuel(db)} en jeu)`,
+  );
+  return { packDuId: du.id, donDe: cle, pseudo: source.pseudo };
+}
 
 /**
  * Les Boosters Perso d'un compte qui ne joue pas qui peuvent se donner : ceux

@@ -357,6 +357,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`DONATEUR_ANONYME`, `donateurDe`), même règle — cinq subs offerts d'un coup, ou un T3. Pour l'offrir à un autre,
   la modération fait − chez l'un et + chez l'autre, sous le pseudo dans le classement
   (`ajusteBoostersPerso`) ; plus de − / + dans Modération → Joueurs.
+- **Les boosters cadeau en duel** (30/11/2026) : au tableau de bord, « Activer en duel » met en jeu
+  tous les boosters cadeau qui restent à un viewer (`regleBoostersEnDuel`, `config.boostersEnDuel`),
+  « Retirer des duels » les en sort. Chaque duel gagné a alors **20 %** de chance
+  (`DUEL.chanceBoosterCadeau`) d'en faire tomber un, en plus du pot (`tireBoosterDuel`, dans la
+  transaction du duel) : un au plus par duel, sans limite par joueur, quelle que soit la mise ; le
+  viewer est tiré en proportion de ce qu'il lui reste. Le booster part dans les Boosters Perso du
+  vainqueur, avec `donDe` comme un don à la main, et le duel le retient (`Bataille.boosterCadeau`).
+  Ni la streameuse ni un compte « ne joue pas » n'en gagnent. Un don à la main rabote ce qui est en
+  jeu ; un viewer qui s'inscrit, ou un compte qui se remet à jouer, en sort. La page des duels dit
+  combien il en reste à gagner ; le verdict et « Pendant ton absence » le disent au gagnant, jamais
+  avant la ligne d'arrivée ; « Déjà donnés » écrit « a gagné en duel ».
 - Les duels se jouent entre joueurs : il n'y a plus de bot. `CAMP_BOT` ne sert plus
   qu'à afficher les anciens duels.
 - **Un duel joué pendant l'absence** (17/11/2026) : présent sur la page (lue il y a moins de

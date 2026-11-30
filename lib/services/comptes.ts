@@ -8,7 +8,7 @@ import { estLaStreameuse } from '@/lib/domain/streameuse';
 import { donneJokersDeDepart } from '@/lib/services/effects';
 import { makeSlug } from '@/lib/services/league';
 import { audit, credit } from '@/lib/services/ledger';
-import { ajoutePackDu, boostersCadeauDonnes, crediteBoostersPerso } from '@/lib/services/packs';
+import { ajoutePackDu, boostersCadeauDonnes, crediteBoostersPerso, oublieEnDuel } from '@/lib/services/packs';
 
 /** Ce que la connexion Twitch sait de la personne. */
 export interface ProfilTwitch {
@@ -103,6 +103,8 @@ export function rattacheCompteTwitch(
   const niveau3 = siens.filter((l) => l.niveau === 3).reduce((n, l) => n + l.nombre, 0);
   const offerts = siens.filter((l) => l.genre === 'cadeau' && l.niveau !== 3).reduce((n, l) => n + l.nombre, 0);
   if (niveau3 > 0 || offerts > 0) {
+    // Ils ne sont plus à gagner en duel : ils sont à lui.
+    oublieEnDuel(db, profil.id);
     // Ceux que la modération a déjà redonnés en boosters cadeau ne lui reviennent pas.
     const dejaDonnes = boostersCadeauDonnes(db).get(profil.id) ?? 0;
     crediteBoostersPerso(db, cree, { niveau3, offerts }, 'subs payés avant son inscription', dejaDonnes);

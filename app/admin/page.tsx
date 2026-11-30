@@ -65,11 +65,26 @@ export default async function AdminAccueilPage() {
         pseudosHorsLigue: db.players
           .filter((p) => p.horsLigue)
           .map((p) => [SOURCE_HORS_LIGUE + p.id, p.pseudo] as [string, string]),
-        dons: db.packsDus
-          .filter((p) => p.donDe)
-          .sort((a, b) => b.creeA.localeCompare(a.creeA))
-          .slice(0, 200)
-          .map((p) => ({ id: p.id, le: p.creeA, joueur: pseudoDe.get(p.joueurId ?? '') ?? '?', donDe: p.donDe! })),
+        dons: (() => {
+          // Un booster gagné en duel (30/11/2026) : à l'heure du duel.
+          const parDuel = new Map(
+            db.batailles.filter((b) => b.boosterCadeau).map((b) => [b.boosterCadeau!.packDuId, b.resolueA ?? b.creeeA]),
+          );
+          return db.packsDus
+            .filter((p) => p.donDe)
+            .map((p) => ({
+              id: p.id,
+              le: parDuel.get(p.id) ?? p.creeA,
+              joueur: pseudoDe.get(p.joueurId ?? '') ?? '?',
+              donDe: p.donDe!,
+              duel: parDuel.has(p.id),
+            }))
+            .sort((a, b) => b.le.localeCompare(a.le))
+            .slice(0, 200);
+        })(),
+        enDuel: Object.fromEntries(
+          Object.entries(db.config.boostersEnDuel ?? {}).map(([cle, s]) => [cle, s.nombre]),
+        ),
         totalSubs: db.config.totalSubs,
         evenements: evenementsActifs(db),
         aOuvrir: {
@@ -107,6 +122,7 @@ export default async function AdminAccueilPage() {
     le: d.le,
     joueur: d.joueur,
     donateur: pseudoTwitch.get(d.donDe) ?? 'quelqu’un hors du site',
+    duel: d.duel,
   }));
   const paliers = paliersEnCours(ligue.totalSubs, ligue.evenements);
   const plusProche = [...paliers].sort((a, b) => a.remaining - b.remaining)[0];
@@ -119,6 +135,7 @@ export default async function AdminAccueilPage() {
       subs={subs}
       donateurs={donateurs}
       dons={dons}
+      enDuel={ligue.enDuel}
       receveurs={ligue.receveurs}
       totalSubs={ligue.totalSubs}
       prochain={prochain}

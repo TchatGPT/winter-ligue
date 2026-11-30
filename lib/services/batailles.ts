@@ -35,6 +35,7 @@ import {
 import { secureInt } from '@/lib/domain/rng';
 import { DUEL, soldeMaxDe } from '@/lib/domain/rules';
 import { credit, debit } from '@/lib/services/ledger';
+import { tireBoosterDuel } from '@/lib/services/packs';
 
 export class BatailleError extends Error {
   constructor(
@@ -147,6 +148,8 @@ function resout(db: Database, bataille: Bataille): Bataille {
   bataille.resolueA = new Date().toISOString();
 
   credit(db, bataille.vainqueurId, bataille.mise * 2, 'GAIN_BATAILLE', bataille.id);
+  // Et peut-être un booster cadeau en plus, s'il y en a en jeu (30/11/2026).
+  bataille.boosterCadeau = tireBoosterDuel(db, bataille.vainqueurId);
 
   return bataille;
 }
@@ -227,6 +230,8 @@ export interface BatailleVue {
   vainqueurId: string | null;
   creeeA: string;
   resolueA: string | null;
+  /** Le booster cadeau gagné par le vainqueur, et qui l'avait payé. Nul : aucun. */
+  boosterCadeau: { pseudo: string } | null;
 }
 
 /**
@@ -274,6 +279,7 @@ export function vueBataille(db: Database, bataille: Bataille): BatailleVue {
     vainqueurId: bataille.vainqueurId,
     creeeA: bataille.creeeA,
     resolueA: bataille.resolueA,
+    boosterCadeau: bataille.boosterCadeau ? { pseudo: bataille.boosterCadeau.pseudo } : null,
   };
 }
 

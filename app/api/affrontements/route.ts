@@ -9,6 +9,7 @@ import { MANCHES_MAX, MANCHES_MIN } from '@/lib/domain/bataille';
 import { DUEL } from '@/lib/domain/rules';
 import { LIMITS } from '@/lib/security/ratelimit';
 import { creeBataille, tableauBatailles, topSemaine, verifieAttente, vueBataille } from '@/lib/services/batailles';
+import { boostersEnDuel } from '@/lib/services/packs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,12 +29,13 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!g.ok) return g.response;
   if (!g.session && !(await estVisiteur())) return fail('NON_AUTHENTIFIE', 'Connexion requise.');
 
-  const { batailles, top, balance } = await getStore().read((db) => {
+  const { batailles, top, balance, cadeaux } = await getStore().read((db) => {
     const joueurId = playerIdOf(g.session);
     return {
       batailles: tableauBatailles(db),
       top: topSemaine(db),
       balance: joueurId ? (db.players.find((p) => p.id === joueurId)?.snowflakes ?? null) : null,
+      cadeaux: boostersEnDuel(db),
     };
   });
 
@@ -46,6 +48,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       mise: { min: DUEL.miseMin, max: DUEL.miseMax },
     },
     moiId: playerIdOf(g.session),
+    // Les boosters cadeau encore à gagner en duel (30/11/2026).
+    cadeaux,
     // L'heure du serveur : les deux joueurs d'un duel partent à la même, chacun
     // corrige la sienne avec (voir `DELAI_DEPART_MS`).
     maintenant: new Date().toISOString(),

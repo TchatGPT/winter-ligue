@@ -268,4 +268,11 @@ export const boosterCadeauSchema = z.object({
   nombre: z.number().int().min(1).max(100).optional(),
 });
 
+/** Mettre en jeu dans les duels les boosters cadeau d'un viewer, ou les en retirer (30/11/2026). */
+export const boostersEnDuelSchema = z.object({
+  /** Qui les a payés : la clé de la réserve (compte Twitch, « anonyme », `joueur:<id>`). */
+  donateur: z.string().trim().min(1).max(64),
+  actif: z.boolean(),
+});
+
 export type GameInput = z.infer<typeof gameSchema>;

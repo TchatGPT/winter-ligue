@@ -4970,6 +4970,29 @@
     width: 100%;
     margin-top: 1rem;
   }
+  /* Des boosters cadeau en jeu dans les duels (30/11/2026). */
+  .duels-cadeaux {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin-top: 0.8rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--r-md);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+    background: color-mix(in srgb, var(--aurora) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora) 32%, transparent);
+  }
+  .duels-cadeaux > svg {
+    flex: none;
+    margin-top: 0.05rem;
+    color: var(--aurora);
+  }
+  .duels-cadeaux b {
+    color: var(--ink);
+  }
   .duels-lancer-note {
     position: relative;
     margin-top: 0.6rem;
@@ -5282,6 +5305,38 @@
   .duel-absence-autres {
     font-size: 0.875rem;
     color: var(--faint);
+  }
+  .duel-absence-cadeau,
+  .duel-verdict-cadeau {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: var(--r-md);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--ink-2);
+    background: color-mix(in srgb, var(--aurora) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora) 38%, transparent);
+  }
+  .duel-verdict-cadeau {
+    margin-top: 0.6rem;
+  }
+  .duel-absence-cadeau > svg,
+  .duel-verdict-cadeau > svg {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--aurora);
+  }
+  .duel-absence-cadeau b,
+  .duel-verdict-cadeau b {
+    color: var(--aurora);
+  }
+  .duels-resultat-cadeau {
+    display: inline-flex;
+    align-self: center;
+    color: var(--aurora);
   }
   .duels-resultat-mise small {
     font-family: var(--font-display);
@@ -15602,6 +15657,53 @@ a.adm-tuile:hover .adm-tuile-fleche {
 .adm-personne-detail {
   font-size: 0.8125rem;
   color: var(--muted);
+}
+.adm-personne-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+/* Les boosters d'un viewer en jeu dans les duels (30/11/2026). */
+.adm-personne-duel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.adm-personne-duel > svg {
+  flex: none;
+  color: var(--aurora);
+}
+.adm-personne-duel b {
+  color: var(--aurora);
+}
+.adm-lien {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  cursor: pointer;
+}
+.adm-lien:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 30rem) {
+  /* Sur un téléphone, les deux boutons passent sous le nom. */
+  .adm-personne-ligne {
+    flex-wrap: wrap;
+  }
+  .adm-personne-actions {
+    width: 100%;
+  }
 }
 .adm-compte {
   min-width: 2.4rem;

@@ -308,6 +308,20 @@ export interface LeagueConfig {
    * est pas soumis. Absent : tout est allumé.
    */
   alertes?: Partial<AlertesLive>;
+  /**
+   * Les boosters cadeau mis en jeu dans les duels (30/11/2026), par qui les a
+   * payés (la clé de `donDe`) : combien il en reste à gagner, et son pseudo.
+   * La modération les active depuis le tableau de bord ; un duel gagné peut en
+   * faire tomber un (`tireBoosterDuel`). Absent : aucun.
+   */
+  boostersEnDuel?: Record<string, BoostersEnDuel>;
+}
+
+/** Les boosters cadeau d'un viewer mis en jeu dans les duels. */
+export interface BoostersEnDuel {
+  pseudo: string;
+  /** Ceux qui restent à gagner. */
+  nombre: number;
 }
 
 /** Ce que les alertes du tchat laissent passer. */
@@ -383,6 +397,19 @@ export interface Bataille {
   vainqueurId: string | null;
   creeeA: string;
   resolueA: string | null;
+  /**
+   * Le booster cadeau que ce duel a fait gagner à son vainqueur (30/11/2026) :
+   * le booster mis en file, et qui l'avait payé. Nul ou absent : aucun.
+   */
+  boosterCadeau?: BoosterGagneEnDuel | null;
+}
+
+/** Un booster cadeau gagné en duel. */
+export interface BoosterGagneEnDuel {
+  packDuId: string;
+  /** La clé de qui l'a payé (`PackDu.donDe`). */
+  donDe: string;
+  pseudo: string;
 }
 
 /**

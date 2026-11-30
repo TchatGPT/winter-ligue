@@ -53,6 +53,8 @@ export interface DonVue {
   le: string;
   joueur: string;
   donateur: string;
+  /** Gagné en duel (30/11/2026), pas donné à la main. */
+  duel?: boolean;
 }
 
 /** Le prochain palier du compteur de subs, et sa médaille. */
@@ -286,6 +288,7 @@ function regroupeDons(dons: DonVue[]): (DonVue & { nombre: number })[] {
       dernier &&
       dernier.joueur === d.joueur &&
       dernier.donateur === d.donateur &&
+      Boolean(dernier.duel) === Boolean(d.duel) &&
       Math.abs(Date.parse(dernier.le) - Date.parse(d.le)) < 60_000
     ) {
       dernier.nombre += 1;
@@ -349,6 +352,7 @@ export function TableauDeBord({
   subs,
   donateurs,
   dons,
+  enDuel,
   receveurs,
   totalSubs,
   prochain,
@@ -361,6 +365,8 @@ export function TableauDeBord({
   subs: SubVue[];
   donateurs: DonateurVue[];
   dons: DonVue[];
+  /** Les boosters cadeau en jeu dans les duels, par qui les a payés (30/11/2026). */
+  enDuel: Record<string, number>;
   receveurs: ReceveurVue[];
   totalSubs: number;
   prochain: ProchainPalier | null;
@@ -434,8 +440,23 @@ export function TableauDeBord({
     return fait !== null;
   }
 
+  /** Met en jeu dans les duels tous les boosters cadeau d'un viewer, ou les en retire. */
+  async function metEnDuel(d: DonateurVue, actif: boolean) {
+    await envoie(
+      '/api/admin/boosters-cadeau/duel',
+      { donateur: d.twitchId, actif },
+      {
+        cle: `duel-${d.twitchId}`,
+        succes: actif
+          ? `Les ${d.restants > 1 ? `${d.restants} boosters` : 'boosters'} de ${d.pseudo} sont en jeu : chaque duel gagné peut en faire tomber un.`
+          : `Les boosters de ${d.pseudo} ne sont plus en jeu dans les duels.`,
+      },
+    );
+  }
+
   const Pack = NAV_ICONS.pack;
   const Cadeau = NAV_ICONS.cadeau;
+  const Epees = NAV_ICONS.swords;
   const Joueur = NAV_ICONS.user;
 
   return (
@@ -590,15 +611,60 @@ export function TableauDeBord({
                     >
                       {flakes(d.restants)}
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-expanded={ouvert === d.twitchId}
-                      onClick={() => setOuvert(ouvert === d.twitchId ? null : d.twitchId)}
-                    >
-                      {ouvert === d.twitchId ? 'Fermer' : 'Donner'}
-                    </button>
+                    <div className="adm-personne-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        aria-expanded={ouvert === d.twitchId}
+                        onClick={() => setOuvert(ouvert === d.twitchId ? null : d.twitchId)}
+                      >
+                        {ouvert === d.twitchId ? 'Fermer' : 'Donner'}
+                      </button>
+                      {enDuel[d.twitchId] ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          disabled={busy !== null}
+                          onClick={() => metEnDuel(d, false)}
+                          title="Ses boosters ne tombent plus dans les duels ; ceux déjà gagnés restent gagnés."
+                        >
+                          Retirer des duels
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ice"
+                          disabled={busy !== null}
+                          onClick={() => metEnDuel(d, true)}
+                          title={`Chaque duel gagné aura une chance de faire tomber un de ses ${flakes(d.restants)} boosters.`}
+                        >
+                          Activer en duel
+                        </button>
+                      )}
+                    </div>
                   </div>
+                  {enDuel[d.twitchId] ? (
+                    <p className="adm-personne-duel">
+                      <Epees className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        <b>{flakes(enDuel[d.twitchId])}</b> en jeu dans les duels
+                        {d.restants > enDuel[d.twitchId] && (
+                          <>
+                            {' '}
+                            · {flakes(d.restants - enDuel[d.twitchId])} de plus pas encore en jeu{' '}
+                            <button
+                              type="button"
+                              className="adm-lien"
+                              disabled={busy !== null}
+                              onClick={() => metEnDuel(d, true)}
+                            >
+                              les ajouter
+                            </button>
+                          </>
+                        )}
+                      </span>
+                    </p>
+                  ) : null}
                   {ouvert === d.twitchId && (
                     <Repartition
                       donateur={d}
@@ -636,8 +702,8 @@ export function TableauDeBord({
             {regroupeDons(dons).map((d) => (
               <li key={d.id}>
                 <p>
-                  <b>{d.joueur}</b> a reçu {d.nombre > 1 ? `${d.nombre} boosters payés` : 'un booster payé'} par{' '}
-                  {d.donateur}
+                  <b>{d.joueur}</b> {d.duel ? 'a gagné en duel' : 'a reçu'}{' '}
+                  {d.nombre > 1 ? `${d.nombre} boosters payés` : 'un booster payé'} par {d.donateur}
                 </p>
                 <time dateTime={d.le}>{quand(d.le, maintenant)}</time>
               </li>

@@ -51,7 +51,7 @@ import {
   type CampApercu,
 } from '@/components/BatailleArene';
 import { CouronneGlace } from '@/components/CouronneGlace';
-import { IconSwords } from '@/components/icons';
+import { IconSwords, NAV_ICONS } from '@/components/icons';
 import { MedailleGlace } from '@/components/MedailleGlace';
 import { SnowCap } from '@/components/SnowCap';
 import { reveilleSonsDuel } from '@/components/sonsDuel';
@@ -103,6 +103,8 @@ interface Charge {
   moiId: string | null;
   /** L'heure du serveur à la lecture. */
   maintenant?: string;
+  /** Les boosters cadeau encore à gagner en duel (30/11/2026). */
+  cadeaux?: number;
 }
 
 /** La mise proposée à l'arrivée. */
@@ -125,6 +127,12 @@ interface Message {
   /** Un numéro par message : le même texte deux fois relance le minuteur. */
   cle: number;
 }
+
+/** L'icône des boosters cadeau. */
+const Cadeau = NAV_ICONS.cadeau;
+
+/** La chance qu'un duel gagné fasse tomber un booster cadeau, en clair : « 20 % ». */
+const CHANCE_CADEAU = `${Math.round(DUEL.chanceBoosterCadeau / 1000)}\u00a0%`;
 
 /** Le pot : les deux mises réunies. C'est ce qui change de mains. */
 const pot = (b: BatailleVueClient) => b.mise * 2;
@@ -158,7 +166,10 @@ function bilanDe(b: BatailleVueClient, moiId: string | null): { gagne: boolean; 
   const adverse = b.camps.find((c) => c.id !== moiId);
   const contre = adverse?.pseudo ?? 'ton adversaire';
   return gagne
-    ? { gagne, texte: `Duel gagné contre ${contre} : tu rafles ${flakes(pot(b))} ❄.` }
+    ? {
+        gagne,
+        texte: `Duel gagné contre ${contre} : tu rafles ${flakes(pot(b))} ❄${b.boosterCadeau ? `, et un Booster cadeau payé par ${b.boosterCadeau.pseudo}` : ''}.`,
+      }
     : { gagne, texte: `Duel perdu contre ${contre} : ta mise de ${flakes(b.mise)} ❄ est partie.` };
 }
 
@@ -827,6 +838,14 @@ export function Affrontements({
             {bilan.gagne ? `+${flakes(pot(b))}` : `−${flakes(b.mise)}`} <span className="text-ice">❄</span>
           </span>
         </p>
+        {bilan.gagne && b.boosterCadeau && (
+          <p className="duel-absence-cadeau">
+            <Cadeau className="h-5 w-5" aria-hidden="true" />
+            <span>
+              <b>+ 1 Booster cadeau</b>, payé par {b.boosterCadeau.pseudo} : il t’attend dans tes Boosters Perso.
+            </span>
+          </p>
+        )}
         <p className="duel-absence-texte">Tu veux voir le replay de la course ?</p>
         {n > 0 && (
           <p className="duel-absence-autres">
@@ -982,6 +1001,19 @@ export function Affrontements({
             <h2 id="lancer-titre">Lance ton duel</h2>
           </div>
         </header>
+
+        {/* Des boosters cadeau en jeu (30/11/2026) : chaque victoire peut en faire tomber un. */}
+        {(etat.cadeaux ?? 0) > 0 && (
+          <p className="duels-cadeaux">
+            <Cadeau className="h-5 w-5" aria-hidden="true" />
+            <span>
+              <b>
+                {flakes(etat.cadeaux ?? 0)} Booster{(etat.cadeaux ?? 0) > 1 ? 's' : ''} cadeau à gagner
+              </b>{' '}
+              : chaque duel gagné a {CHANCE_CADEAU} de chance d’en faire tomber un, quelle que soit la mise.
+            </span>
+          </p>
+        )}
 
         {solde !== null && chance !== null && (
           <div className="duels-solde" title="Miser, c’est risquer ta chance aux boosters : elle suit ton solde.">
@@ -1197,6 +1229,15 @@ export function Affrontements({
                       <b data-gagne="">{gagnant?.pseudo ?? '?'}</b>
                       <em>a battu</em>
                       <b>{perdant?.pseudo ?? '?'}</b>
+                      {b.boosterCadeau && (
+                        <span
+                          className="duels-resultat-cadeau"
+                          title={`Booster cadeau gagné, payé par ${b.boosterCadeau.pseudo}`}
+                        >
+                          <Cadeau className="h-4 w-4" aria-hidden="true" />
+                          <span className="sr-only">et un Booster cadeau</span>
+                        </span>
+                      )}
                     </p>
                     <small>{shortDateTime(b.resolueA ?? b.creeeA)}</small>
                   </div>

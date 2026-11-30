@@ -35,6 +35,7 @@ import {
   sonTir,
   type Roulement,
 } from '@/components/sonsDuel';
+import { IconCadeau } from '@/components/icons';
 import { flakes } from '@/components/ui';
 import type { Camp, Echange } from '@/lib/domain/bataille';
 import {
@@ -83,6 +84,8 @@ export interface BatailleVueClient {
   vainqueurId: string | null;
   creeeA: string;
   resolueA: string | null;
+  /** Le booster cadeau gagné en plus par le vainqueur (30/11/2026), et qui l'avait payé. */
+  boosterCadeau?: { pseudo: string } | null;
 }
 
 /** Un camp tel qu'on le montre avant que le serveur ait répondu. */
@@ -812,6 +815,24 @@ export function BatailleArene({
               {recitChute(course, noms[course.perdant])}
               {jeGagne ? ` Tu gagnes ${flakes(b.mise)} ❄ net.` : jeJoue ? ' La revanche t’attend.' : ''}
             </p>
+            {/* Le booster cadeau, au verdict seulement : avant, il trahirait l'issue. */}
+            {b.boosterCadeau && (
+              <p className="duel-verdict-cadeau">
+                <IconCadeau className="h-5 w-5" aria-hidden="true" />
+                <span>
+                  {jeGagne ? (
+                    <>
+                      <b>Et un Booster cadeau en plus !</b> Payé par {b.boosterCadeau.pseudo}, il t’attend dans tes
+                      Boosters Perso.
+                    </>
+                  ) : (
+                    <>
+                      <b>{noms[course.vainqueur]} gagne aussi un Booster cadeau</b>, payé par {b.boosterCadeau.pseudo}.
+                    </>
+                  )}
+                </span>
+              </p>
+            )}
             {tirage && !b.ancien && (
               <p className="mt-1 text-[12.5px] text-faint">
                 Tirage du serveur : {tirage.hote} pour {hote.pseudo}, {tirage.adversaire} pour {adversaire.pseudo}.

@@ -198,6 +198,7 @@ export const COLLECTIONS: Collection[] = [
       c('vainqueurId', 'vainqueur_id', 'text'),
       c('creeeA', 'cree_le', 'ts'),
       c('resolueA', 'resolu_le', 'ts'),
+      c('boosterCadeau', 'booster_cadeau', 'json'),
     ],
   },
   {
@@ -471,6 +472,9 @@ alter table saison add column if not exists numero integer not null default 1;
 alter table saison add column if not exists remise_a timestamptz;
 -- Les alertes du live qu'on coupe pour tester (16/11/2026).
 alter table saison add column if not exists alertes jsonb not null default '{}';
+-- Les boosters cadeau mis en jeu dans les duels, et celui qu'un duel a fait gagner (30/11/2026).
+alter table saison add column if not exists boosters_en_duel jsonb not null default '{}';
+alter table duels add column if not exists booster_cadeau jsonb;
 
 -- Les Top 6, 8 et 10 : ils ne rapportent rien, ils servent aux cartes.
 alter table games drop constraint if exists games_top_check;
@@ -644,6 +648,7 @@ export async function chargeBaseEtRevision(sql: postgres.Sql | postgres.Transact
       numero: (saison.numero as number | undefined) ?? 1,
       remiseA: saison.remise_a ? new Date(saison.remise_a as string).toISOString() : null,
       alertes: (saison.alertes as LeagueConfig['alertes'] | undefined) ?? {},
+      boostersEnDuel: (saison.boosters_en_duel as LeagueConfig['boostersEnDuel'] | undefined) ?? {},
     } satisfies LeagueConfig;
   }
   for (const col of CHARGEES) {
@@ -728,18 +733,20 @@ export async function enregistreBase(tx: postgres.TransactionSql, db: Database, 
 
   if (avant.get('saison')?.get('1') !== apres.get('saison')?.get('1')) {
     await tx`
-      insert into saison (id, version, total_subs, games_max_par_joueur, debut, fin, mis_a_jour, overlay_generation, twitch_vus, numero, remise_a, alertes)
+      insert into saison (id, version, total_subs, games_max_par_joueur, debut, fin, mis_a_jour, overlay_generation, twitch_vus, numero, remise_a, alertes, boosters_en_duel)
       values (1, ${db.version}, ${db.config.totalSubs}, ${db.config.maxGamesPerPlayer},
               ${db.config.seasonStartsAt}, ${db.config.seasonEndsAt}, now(), ${db.config.overlayGeneration},
               ${tx.json(db.config.twitchVus as unknown as postgres.JSONValue)},
               ${db.config.numero ?? 1}, ${db.config.remiseA ?? null},
-              ${tx.json((db.config.alertes ?? {}) as unknown as postgres.JSONValue)})
+              ${tx.json((db.config.alertes ?? {}) as unknown as postgres.JSONValue)},
+              ${tx.json((db.config.boostersEnDuel ?? {}) as unknown as postgres.JSONValue)})
       on conflict (id) do update set
         version = excluded.version, total_subs = excluded.total_subs,
         games_max_par_joueur = excluded.games_max_par_joueur,
         debut = excluded.debut, fin = excluded.fin, mis_a_jour = now(),
         overlay_generation = excluded.overlay_generation, twitch_vus = excluded.twitch_vus,
-        numero = excluded.numero, remise_a = excluded.remise_a, alertes = excluded.alertes`;
+        numero = excluded.numero, remise_a = excluded.remise_a, alertes = excluded.alertes,
+        boosters_en_duel = excluded.boosters_en_duel`;
     touchees += 1;
   }
 

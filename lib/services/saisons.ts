@@ -75,6 +75,7 @@ export function nouvelleSaison(db: Database, numero: number, acteur: string, now
     seasonStartsAt: saison.debut,
     seasonEndsAt: saison.fin,
     remiseA: now.toISOString(),
+    boostersEnDuel: {},
   };
 
   audit(

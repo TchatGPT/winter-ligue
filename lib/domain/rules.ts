@@ -824,6 +824,12 @@ export const DUEL = {
    * d'affilée et occuper l'écran des minutes durant.
    */
   enAttenteMax: 3,
+  /**
+   * Les boosters cadeau mis en jeu dans les duels (30/11/2026) : la chance, sur
+   * `WEIGHT_TOTAL`, qu'un duel gagné en fasse tomber un, en plus du pot. Un au
+   * plus par duel ; la mise n'y change rien.
+   */
+  chanceBoosterCadeau: 20_000,
 } as const;
 
 /* ---------------------------- Le cadeau du jour --------------------------- */

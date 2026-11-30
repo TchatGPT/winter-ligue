@@ -7,6 +7,7 @@ import { getStore } from '@/lib/db/store';
 import { MANCHES_MAX, MANCHES_MIN } from '@/lib/domain/bataille';
 import { DUEL, soldeMaxDe } from '@/lib/domain/rules';
 import { tableauBatailles, topSemaine } from '@/lib/services/batailles';
+import { boostersEnDuel } from '@/lib/services/packs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Duels' };
@@ -30,7 +31,7 @@ export default async function DuelsPage() {
   const { session } = await exigeLecteur();
   const playerId = playerIdOf(session);
 
-  const { batailles, top, balance, pseudo, soldeMax } = await getStore().read((db) => {
+  const { batailles, top, balance, pseudo, soldeMax, cadeaux } = await getStore().read((db) => {
     const moi = playerId ? db.players.find((p) => p.id === playerId) : undefined;
     return {
       batailles: tableauBatailles(db),
@@ -38,6 +39,7 @@ export default async function DuelsPage() {
       balance: moi?.snowflakes ?? null,
       pseudo: moi?.pseudo ?? null,
       soldeMax: soldeMaxDe(db.config.numero),
+      cadeaux: boostersEnDuel(db),
     };
   });
 
@@ -57,6 +59,7 @@ export default async function DuelsPage() {
             mise: { min: DUEL.miseMin, max: DUEL.miseMax },
           },
           moiId: playerId,
+          cadeaux,
         }}
         moiPseudo={pseudo}
         visiteur={session === null}
