@@ -364,7 +364,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   tous les boosters cadeau qui restent à un viewer (`regleBoostersEnDuel`, `config.boostersEnDuel`),
   « Retirer des duels » les en sort. Chaque duel gagné a alors **5 %** de chance (20 % le premier jour)
   (`DUEL.chanceBoosterCadeau`) d'en faire tomber un, en plus du pot (`tireBoosterDuel`, dans la
-  transaction du duel) : un au plus par duel, sans limite par joueur, quelle que soit la mise ; le
+  transaction du duel) : un au plus par duel, **un par jour au plus par joueur** (heure de Paris,
+  `DUEL.boostersCadeauParJour`, 30/11/2026 : deux joueurs en raflaient sept en une demi-heure à
+  s'affronter l'un l'autre), quelle que soit la mise ; le
   viewer est tiré en proportion de ce qu'il lui reste. Le booster part dans les Boosters Perso du
   vainqueur, avec `donDe` comme un don à la main, et le duel le retient (`Bataille.boosterCadeau`).
   Ni la streameuse ni un compte « ne joue pas » n'en gagnent. Un don à la main rabote ce qui est en

@@ -149,7 +149,7 @@ function resout(db: Database, bataille: Bataille): Bataille {
 
   credit(db, bataille.vainqueurId, bataille.mise * 2, 'GAIN_BATAILLE', bataille.id);
   // Et peut-être un booster cadeau en plus, s'il y en a en jeu (30/11/2026).
-  bataille.boosterCadeau = tireBoosterDuel(db, bataille.vainqueurId);
+  bataille.boosterCadeau = tireBoosterDuel(db, bataille);
 
   return bataille;
 }

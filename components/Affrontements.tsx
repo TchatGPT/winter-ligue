@@ -1039,7 +1039,8 @@ export function Affrontements({
                 Offert{totalCadeaux > 1 ? 's' : ''} par <ListeDonateurs donateurs={etat.cadeaux ?? []} />
               </p>
               <p className="duels-cadeaux-regle">
-                Chaque duel gagné : <b>{CHANCE_CADEAU} de chance</b> d’en remporter un, quelle que soit la mise.
+                Chaque duel gagné : <b>{CHANCE_CADEAU} de chance</b> d’en remporter un, quelle que soit la mise.{' '}
+                <b>Un par jour au plus</b> par joueur.
               </p>
             </div>
           </div>

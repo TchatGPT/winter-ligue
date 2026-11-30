@@ -831,6 +831,12 @@ export const DUEL = {
    * le premier jour : 11 boosters partis en quelques duels).
    */
   chanceBoosterCadeau: 5_000,
+  /**
+   * Les boosters cadeau qu'un joueur peut gagner en duel par jour (heure de
+   * Paris), décidé le 30/11/2026 : deux joueurs qui enchaînaient les duels l'un
+   * contre l'autre en raflaient sept en une demi-heure.
+   */
+  boostersCadeauParJour: 1,
 } as const;
 
 /* ---------------------------- Le cadeau du jour --------------------------- */

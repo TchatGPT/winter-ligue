@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Database, SubTwitch } from '@/lib/db/entities';
+import type { Bataille, Database, SubTwitch } from '@/lib/db/entities';
 import { emptyDatabase } from '@/lib/db/store';
 import { DUEL, WEIGHT_TOTAL } from '@/lib/domain/rules';
 import { rattacheCompteTwitch } from '@/lib/services/comptes';
@@ -16,7 +16,8 @@ import { nouvelleSaison } from '@/lib/services/saisons';
 /**
  * Les boosters cadeau en jeu dans les duels (30/11/2026) : la modération met
  * en jeu ceux d'un viewer, et chaque duel gagné a une chance d'en faire
- * tomber un — un au plus, quelle que soit la mise.
+ * tomber un — un au plus par duel, un par jour au plus par joueur, quelle que
+ * soit la mise.
  */
 
 function inscrit(db: Database, id: string, nom: string, registre: SubTwitch[] = []) {
@@ -44,6 +45,29 @@ function ligue() {
   return { db, alice, bruno };
 }
 
+/**
+ * Un duel gagné par ce joueur, inscrit comme `resout()` le fait : le tirage du
+ * booster lit les duels déjà gagnés pour la limite d'un par jour.
+ */
+function duelGagne(db: Database, vainqueurId: string, alea: (n: number) => number, le = '2026-11-30T15:00:00.000Z') {
+  const bataille: Bataille = {
+    id: `duel-${db.batailles.length + 1}`,
+    manches: 1,
+    mise: 100,
+    hoteId: vainqueurId,
+    adversaireId: 'autre',
+    statut: 'TERMINEE',
+    tirages: [],
+    echanges: [],
+    vainqueurId,
+    creeeA: le,
+    resolueA: le,
+  };
+  db.batailles.push(bataille);
+  bataille.boosterCadeau = tireBoosterDuel(db, bataille, alea);
+  return bataille.boosterCadeau;
+}
+
 const persoDe = (db: Database, id: string) =>
   db.packsDus.filter((d) => d.packId === 'perso' && d.joueurId === id && d.ouvertureId === null);
 
@@ -63,7 +87,7 @@ describe('les boosters cadeau en duel', () => {
 
   it('rien ne tombe sans boosters en jeu', () => {
     const { db, alice } = ligue();
-    expect(tireBoosterDuel(db, alice.id, TOUJOURS)).toBeNull();
+    expect(duelGagne(db, alice.id, TOUJOURS)).toBeNull();
   });
 
   it('un duel gagné en fait tomber un, jusqu’à ce qu’il n’en reste plus', () => {
@@ -71,8 +95,8 @@ describe('les boosters cadeau en duel', () => {
     regleBoostersEnDuel(db, REGISTRE, 'tw-v', true, 'modo');
     const avant = persoDe(db, alice.id).length;
 
-    expect(tireBoosterDuel(db, alice.id, JAMAIS)).toBeNull();
-    const gagne = tireBoosterDuel(db, alice.id, TOUJOURS);
+    expect(duelGagne(db, alice.id, JAMAIS)).toBeNull();
+    const gagne = duelGagne(db, alice.id, TOUJOURS);
     expect(gagne).toMatchObject({ donDe: 'tw-v', pseudo: 'Viewer' });
     const du = db.packsDus.find((d) => d.id === gagne!.packDuId)!;
     expect(du).toMatchObject({ joueurId: alice.id, donDe: 'tw-v' });
@@ -80,17 +104,37 @@ describe('les boosters cadeau en duel', () => {
     expect(persoDe(db, alice.id)).toHaveLength(avant + 1);
     expect(boostersEnDuel(db)).toBe(1);
 
-    // Pas de limite par joueur : un duel gagné, un tirage.
-    expect(tireBoosterDuel(db, alice.id, TOUJOURS)).not.toBeNull();
+    // Le second va à un autre joueur ; puis il n'en reste plus.
+    expect(duelGagne(db, bruno.id, TOUJOURS)).not.toBeNull();
     expect(boostersEnDuel(db)).toBe(0);
     expect(db.config.boostersEnDuel).toEqual({});
-    expect(tireBoosterDuel(db, bruno.id, TOUJOURS)).toBeNull();
+    expect(duelGagne(db, bruno.id, TOUJOURS, '2026-12-01T15:00:00.000Z')).toBeNull();
+  });
+
+  it('un par jour au plus pour un même joueur, à l’heure de Paris', () => {
+    const { db, alice, bruno } = ligue();
+    regleBoostersEnDuel(db, REGISTRE, 'tw-v', true, 'modo');
+    expect(duelGagne(db, alice.id, TOUJOURS, '2026-11-30T10:00:00.000Z')).not.toBeNull();
+    // Le même jour, ses autres victoires ne rapportent que des flocons.
+    expect(duelGagne(db, alice.id, TOUJOURS, '2026-11-30T22:30:00.000Z')).toBeNull();
+    expect(boostersEnDuel(db)).toBe(1);
+    // Un autre joueur, lui, peut encore en gagner un.
+    expect(duelGagne(db, bruno.id, TOUJOURS, '2026-11-30T22:40:00.000Z')).not.toBeNull();
+    expect(boostersEnDuel(db)).toBe(0);
+  });
+
+  it('le lendemain, à minuit heure de Paris, un joueur peut en regagner un', () => {
+    const { db, alice } = ligue();
+    regleBoostersEnDuel(db, REGISTRE, 'tw-v', true, 'modo');
+    expect(duelGagne(db, alice.id, TOUJOURS, '2026-11-30T22:30:00.000Z')).not.toBeNull();
+    // 23 h 10 en UTC, c'est déjà le 1er décembre à Paris.
+    expect(duelGagne(db, alice.id, TOUJOURS, '2026-11-30T23:10:00.000Z')).not.toBeNull();
   });
 
   it('sortent de la réserve comme un booster donné à la main', () => {
     const { db, alice } = ligue();
     regleBoostersEnDuel(db, REGISTRE, 'tw-v', true, 'modo');
-    tireBoosterDuel(db, alice.id, TOUJOURS);
+    duelGagne(db, alice.id, TOUJOURS);
     // Il n'en reste qu'un à donner : celui gagné en duel est compté.
     expect(() => donneBoosterCadeau(db, alice.id, REGISTRE, 'modo', { donateur: 'tw-v', nombre: 2 })).toThrow(
       'Il ne reste que 1',
@@ -110,7 +154,7 @@ describe('les boosters cadeau en duel', () => {
     const { db, alice } = ligue();
     regleBoostersEnDuel(db, REGISTRE, 'tw-v', true, 'modo');
     alice.horsLigue = true;
-    expect(tireBoosterDuel(db, alice.id, TOUJOURS)).toBeNull();
+    expect(duelGagne(db, alice.id, TOUJOURS)).toBeNull();
     expect(boostersEnDuel(db)).toBe(2);
   });
 
@@ -120,7 +164,7 @@ describe('les boosters cadeau en duel', () => {
     const sien = ajoutePackDu(db, 'perso', bruno.id, '5 subs offerts');
     const cle = SOURCE_HORS_LIGUE + bruno.id;
     expect(regleBoostersEnDuel(db, [], cle, true, 'modo')).toEqual({ nombre: 1, pseudo: 'Bruno' });
-    const gagne = tireBoosterDuel(db, alice.id, TOUJOURS);
+    const gagne = duelGagne(db, alice.id, TOUJOURS);
     expect(gagne?.packDuId).toBe(sien.id);
     expect(sien).toMatchObject({ joueurId: alice.id, donDe: cle });
     expect(boostersEnDuel(db)).toBe(0);

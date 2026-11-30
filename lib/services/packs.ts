@@ -25,7 +25,8 @@ import 'server-only';
  */
 
 import { chaineDeLaLigue } from '@/lib/auth/twitch';
-import type { BoosterGagneEnDuel, Database, OuverturePack, PackDu, Player, SubTwitch } from '@/lib/db/entities';
+import type { Bataille, BoosterGagneEnDuel, Database, OuverturePack, PackDu, Player, SubTwitch } from '@/lib/db/entities';
+import { jourDeParis } from '@/lib/domain/cadeauDuJour';
 import { gamesAuTirage, type TirageJoueurs } from '@/lib/domain/tirage';
 import { DONATEUR_ANONYME, persoEnAttente, type PersoEnAttente } from '@/lib/domain/twitchSubs';
 import { newId } from '@/lib/db/store';
@@ -614,7 +615,8 @@ export function regleBoostersEnDuel(
 /**
  * Un duel gagné peut faire tomber un booster cadeau (30/11/2026) : une chance
  * sur vingt (`DUEL.chanceBoosterCadeau`), tant qu'il en reste en jeu, quelle
- * que soit la mise. Le booster vient d'un viewer tiré au sort, en proportion
+ * que soit la mise — et un par jour au plus pour un même joueur
+ * (`DUEL.boostersCadeauParJour`), lu sur les duels qu'il a déjà gagnés. Le booster vient d'un viewer tiré au sort, en proportion
  * de ce qu'il lui reste ; il part dans les Boosters Perso du vainqueur, et
  * garde qui l'a payé (`donDe`), comme un booster donné à la main. Ni la
  * streameuse ni un compte qui ne joue pas n'en gagnent. Tiré par le serveur,
@@ -622,13 +624,20 @@ export function regleBoostersEnDuel(
  */
 export function tireBoosterDuel(
   db: Database,
-  vainqueurId: string,
+  bataille: Bataille,
   alea: (maxExclusif: number) => number = secureInt,
 ): BoosterGagneEnDuel | null {
   const sources = Object.entries(db.config.boostersEnDuel ?? {}).filter(([, s]) => s.nombre > 0);
   if (sources.length === 0) return null;
-  const joueur = db.players.find((p) => p.id === vainqueurId && p.active);
+  const joueur = db.players.find((p) => p.id === bataille.vainqueurId && p.active);
   if (!joueur || joueur.horsLigue || estLaStreameuse(joueur, chaineDeLaLigue())) return null;
+  // Un par jour au plus : ses autres duels gagnés aujourd'hui en ont-ils déjà fait tomber ?
+  const jourDe = (b: Bataille) => jourDeParis(new Date(b.resolueA ?? b.creeeA));
+  const aujourdhui = jourDe(bataille);
+  const dejaGagnes = db.batailles.filter(
+    (b) => b !== bataille && b.boosterCadeau && b.vainqueurId === joueur.id && jourDe(b) === aujourdhui,
+  ).length;
+  if (dejaGagnes >= DUEL.boostersCadeauParJour) return null;
   if (alea(WEIGHT_TOTAL) >= DUEL.chanceBoosterCadeau) return null;
 
   const total = sources.reduce((n, [, s]) => n + s.nombre, 0);
