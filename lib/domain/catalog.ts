@@ -134,11 +134,12 @@ export const CARDS: readonly CardDefinition[] = [
     // Quatre kills de flocons (+10 jusqu'au 02/11/2026).
     id: 'bocal-de-givre',
     name: 'Bocal de Givre',
-    subtitle: '+40 flocons',
+    subtitle: '+500 flocons',
     rarity: 'C',
     glyph: '🫙',
-    description: '+40 flocons, tout de suite.',
-    effect: { kind: 'snowflakes', value: 40 },
+    description: '+500 flocons, tout de suite.',
+    // 500 depuis le 30/11/2026 (40 avant) : à 40, moins qu'un cadeau du jour.
+    effect: { kind: 'snowflakes', value: 500 },
     nature: 'bonus',
     power: 6,
     packs: ['perso'],
@@ -219,11 +220,12 @@ export const CARDS: readonly CardDefinition[] = [
     // touchait pas au score — cinquante flocons, cinq kills.
     id: 'coulee-de-neige',
     name: 'Coulée de Neige',
-    subtitle: '+50 flocons',
+    subtitle: '+800 flocons',
     rarity: 'R',
     glyph: '🏔',
-    description: '+50 flocons, tout de suite.',
-    effect: { kind: 'snowflakes', value: 50 },
+    description: '+800 flocons, tout de suite.',
+    // 800 depuis le 30/11/2026 (50 avant) : la rare au-dessus de la commune.
+    effect: { kind: 'snowflakes', value: 800 },
     nature: 'bonus',
     power: 40,
     packs: ['perso'],
