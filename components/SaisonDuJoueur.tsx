@@ -8,6 +8,7 @@ import { CraneGlace } from '@/components/CraneGlace';
 import { IconCarte, IconChute, IconCrayon, IconEtoile, IconJoker } from '@/components/icons';
 import { MedailleGlace } from '@/components/MedailleGlace';
 import { cardArt, cardVignettes, getCard } from '@/lib/domain/catalog';
+import { motPassee, passageDe, titrePassee } from '@/lib/domain/gamePassee';
 import { decimal, shortDateTime } from '@/lib/format';
 import type { FicheJoueur } from '@/lib/services/profile';
 
@@ -303,7 +304,7 @@ export function ColonnesSaison({
               <IconCarte className="h-4 w-4 text-aurora" /> carte jouée
             </span>
             <span>
-              <i className="saison-creux" /> Joker
+              <i className="saison-creux" /> Joker ou supprimée
             </span>
           </span>
         </figcaption>
@@ -322,7 +323,10 @@ export function ColonnesSaison({
             style={{ ['--total' as string]: total } as CSSProperties}
             role="img"
             aria-label={`Ses ${chronologie.length} games sur ${total}, de la première à la dernière : ${chronologie
-              .map((c) => (c.skipped ? 'Joker' : c.score))
+              .map((c) => {
+                const passage = passageDe(c);
+                return passage ? motPassee(passage).toLowerCase() : c.score;
+              })
               .join(', ')} points. Sa moyenne ${decimal(moyenne)}${
               moyenneLigue !== null ? `, celle de la ligue ${decimal(moyenneLigue)}` : ''
             }.`}
@@ -365,7 +369,7 @@ export function ColonnesSaison({
                   onClick={() => onChoisit(c.id)}
                   onDoubleClick={() => onHistorique?.(c.id)}
                   title="Double-clic : l’historique de la game"
-                  aria-label={c.skipped ? 'Game passée au Joker' : `Game ${numero} : ${pts(c.score)}`}
+                  aria-label={passageDe(c) ? titrePassee(passageDe(c)!) : `Game ${numero} : ${pts(c.score)}`}
                   style={{ ['--part' as string]: c.skipped ? 0 : part(c.score) } as CSSProperties}
                 >
                   <span className="saison-bloc" />
@@ -391,7 +395,9 @@ export function ColonnesSaison({
               role="status"
             >
               <b>
-                {g.skipped ? 'Joker · ne compte pas' : `Game ${cases[survolee]?.numero} · ${pts(g.score)}`}
+                {passageDe(g)
+                  ? `${motPassee(passageDe(g)!)} · ne compte pas`
+                  : `Game ${cases[survolee]?.numero} · ${pts(g.score)}`}
               </b>
               <span>
                 {g.placement !== null ? `Top ${g.placement}` : 'Pas top'} · {g.kills} kill{g.kills > 1 ? 's' : ''} ·{' '}
@@ -542,7 +548,13 @@ export function GrilleGames({
         const cartes = g.skipped ? [] : cartesDe(g);
         const carte = cartes[0];
         const extreme = g.id === meilleureId ? 'meilleure' : g.id === pireId ? 'pire' : undefined;
-        const fond = g.skipped ? illustration(JOKER) : carte ? illustration(carte.cardId) : null;
+        // Une game qui ne compte pas : le Joker, ou la carte qui l'a supprimée.
+        const passage = passageDe(g);
+        const fond = passage
+          ? illustration(passage.par === 'joker' ? JOKER : passage.cardId)
+          : carte
+            ? illustration(carte.cardId)
+            : null;
         return (
           <li key={g.id}>
             <button
@@ -558,7 +570,7 @@ export function GrilleGames({
               onClick={() => onChoisit(g.id)}
               onDoubleClick={() => onHistorique?.(g.id)}
               title="Double-clic : l’historique de la game"
-              aria-label={`${g.skipped ? 'Game passée au Joker' : `Game ${numero} : ${pts(g.score)}`}${
+              aria-label={`${passage ? titrePassee(passage) : `Game ${numero} : ${pts(g.score)}`}${
                 g.placement !== null ? `, Top ${g.placement}` : ''
               }${carte ? `, ${getCard(carte.cardId)?.name ?? ''} ${effetCourt(carte.cardId, carte.points)}` : ''}`}
             >
@@ -592,10 +604,14 @@ export function GrilleGames({
                 )}
               </span>
               <span className="case-pied">
-                {g.skipped ? (
-                  <span className="case-joker">
-                    <IconJoker className="h-3.5 w-3.5" />
-                    Joker
+                {passage ? (
+                  <span className="case-joker" title={titrePassee(passage)}>
+                    {passage.par === 'joker' ? (
+                      <IconJoker className="h-3.5 w-3.5" />
+                    ) : (
+                      <IconCarte className="h-3.5 w-3.5" />
+                    )}
+                    {motPassee(passage)}
                   </span>
                 ) : carte ? (
                   <span className="case-carte">
@@ -703,14 +719,15 @@ export function DetailGame({
   }
   const place = podiumDe(game);
   // Sur une game passée au Joker, le Joker est déjà montré : pas deux fois.
-  const cartes = game.skipped ? cartesDe(game).filter((c) => c.cardId !== JOKER) : cartesDe(game);
+  const passage = passageDe(game);
+  const cartes = passage?.par === 'joker' ? cartesDe(game).filter((c) => c.cardId !== JOKER) : cartesDe(game);
   return pose(
     <>
       {ouvert && <div className="detail-voile" onClick={onFerme} aria-hidden="true" />}
       <aside className="detail-game" data-ouvert={ouvert ? '' : undefined} aria-label={`La game ${numero}`}>
         <header className="detail-tete">
           <span>
-            <b>{game.skipped ? 'Joker' : `Game ${numero}`}</b>
+            <b>{passage ? (passage.par === 'joker' ? 'Joker' : 'Game supprimée') : `Game ${numero}`}</b>
             <small>{shortDateTime(game.playedAt)}</small>
           </span>
           {extreme && (
@@ -740,7 +757,7 @@ export function DetailGame({
         <div className="detail-score">
           <b className="num">{game.skipped ? '—' : game.score}</b>
           <span>
-            <small>{game.skipped ? 'Joker joué' : 'points'}</small>
+            <small>{passage ? (passage.par === 'joker' ? 'Joker joué' : 'supprimée') : 'points'}</small>
             <span className="detail-place">
               {place && <Podium place={place} id={`detail-${game.id}`} className="h-5 w-5" />}
               {game.placement !== null ? `Top ${game.placement}` : 'Pas top'} · {game.kills} kill{game.kills > 1 ? 's' : ''}
@@ -748,7 +765,12 @@ export function DetailGame({
           </span>
         </div>
 
-        {game.skipped ? (
+        {passage?.par === 'carte' ? (
+          // Supprimée par une carte : la carte est dans la liste dessous, avec ce qu'elle a fait.
+          <p className="detail-note">
+            Supprimée par <b>{passage.nom}</b> : elle ne compte plus, son créneau est rendu.
+          </p>
+        ) : passage ? (
           <div className="detail-carte">
             <span className="detail-carte-visuel">
               {getCard(JOKER) && (
@@ -837,7 +859,7 @@ export function DetailGame({
       {historique && (
         <HistoriqueGame
           game={game}
-          titre={game.skipped ? 'Game passée au Joker' : `Game ${numero}`}
+          titre={passage ? titrePassee(passage) : `Game ${numero}`}
           onClose={() => onHistorique(false)}
         />
       )}
@@ -858,6 +880,7 @@ function HistoriqueGame({ game, titre, onClose }: { game: GameDuJoueur; titre: s
     window.addEventListener('keydown', echap);
     return () => window.removeEventListener('keydown', echap);
   }, [onClose]);
+  const passage = passageDe(game);
   const parCartes = game.historique.reduce((s, e) => s + e.points, 0);
   const base = game.score - parCartes;
   return createPortal(
@@ -907,8 +930,12 @@ function HistoriqueGame({ game, titre, onClose }: { game: GameDuJoueur; titre: s
           ))}
         </ol>
         <p className="histo-total">
-          {game.skipped ? (
-            'Joker servi : cette game ne compte pas.'
+          {passage ? (
+            passage.par === 'joker' ? (
+              'Joker servi : cette game ne compte pas.'
+            ) : (
+              `Supprimée par ${passage.nom} : cette game ne compte plus.`
+            )
           ) : (
             <>
               Score de la game : <b className="num">{pts(game.score)}</b>

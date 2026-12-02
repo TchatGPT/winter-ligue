@@ -219,7 +219,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   est consommé sans effet ; redescendu sous cinq, il peut remonter. Le classement les
   montre en une carte, avec leur nombre en pastille — comme toute carte gardée en
   plusieurs exemplaires (12/11/2026). Une game annulée par un Joker ne
-  se rétablit pas.
+  se rétablit pas. La fiche distingue une game passée au Joker (aucune carte dessus) d'une
+  game supprimée par une carte (Fonte des Neiges, Grand Dégel… : la dernière carte inscrite
+  dessus) — `passageDe`, `lib/domain/gamePassee.ts`, 02/12/2026 : elle écrivait « Joker » sur toutes.
 - **Une game se corrige ou se supprime** depuis la fiche du joueur, par la modération
   (`CorrectionGame`, `PATCH` / `DELETE /api/games`, `lib/services/corrections.ts`) :
   corrigée, son score se réécrit, ses cartes de prochaine game se relisent

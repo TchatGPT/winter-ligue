@@ -7,6 +7,7 @@ import { CardFrame } from '@/components/CardFrame';
 import { IconCorbeille } from '@/components/icons';
 import { SnowCap } from '@/components/SnowCap';
 import { flakes, rarityMeta } from '@/components/ui';
+import { passageDe, titrePassee } from '@/lib/domain/gamePassee';
 import { GAME_LIMITS, placementPoints, TOPS } from '@/lib/domain/rules';
 import type { Placement } from '@/lib/domain/types';
 import { shortDateTime } from '@/lib/format';
@@ -71,6 +72,8 @@ export function CorrectionGame({
   onClose: () => void;
 }) {
   const router = useRouter();
+  // Une game qui ne compte pas : au Joker, ou supprimée par une carte.
+  const passage = passageDe(game);
   const navigateur = useSyncExternalStore(
     rienAEcouter,
     () => true,
@@ -151,7 +154,7 @@ export function CorrectionGame({
       className="fenetre-voile"
       role="dialog"
       aria-modal="true"
-      aria-label={game.skipped ? 'Corriger la game passée au Joker' : `Corriger la game ${numero}`}
+      aria-label={passage ? `Corriger la ${titrePassee(passage).toLowerCase()}` : `Corriger la game ${numero}`}
       onClick={() => !busy && onClose()}
     >
       <div className="fenetre-carte correction-fenetre glass glass-reflet relative" onClick={(e) => e.stopPropagation()}>
@@ -168,7 +171,7 @@ export function CorrectionGame({
 
         <header className="correction-tete">
           <p className="correction-surtitre">Modération · {pseudo}</p>
-          <h2 className="correction-titre">{game.skipped ? 'Game passée au Joker' : `Game ${numero}`}</h2>
+          <h2 className="correction-titre">{passage ? titrePassee(passage) : `Game ${numero}`}</h2>
           <p className="correction-sous-titre">
             {shortDateTime(game.playedAt)} · {game.score} pts aujourd’hui
             {game.skipped && ' · ne compte pas'}
