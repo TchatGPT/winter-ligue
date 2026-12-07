@@ -243,7 +243,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   games (`TirageGames`), ou désignées par la carte (sa pire, sa meilleure), sans écran
   à elles : on passe droit à la carte et à son compte rendu (`gamesARouler`, 17/11/2026) ;
   un Finisseur ouvert pour un joueur ne déroule que ses games (`sansJoueurs`).
-  **Pluie Blanche** (Commu) verse 250 flocons (100 jusqu'au 30/11/2026) à chaque joueur en lice (12/11/2026 : elle
+  **Pluie Blanche** (Commu) verse 500 flocons (250 jusqu'au 07/12/2026, 100 jusqu'au 30/11) à chaque joueur en lice (12/11/2026 : elle
   ajoutait une game sup), par `credit`, l'ouverture en référence.
   `regleRoue` frappe ces games-là tant qu'elles le peuvent encore (`retenue`). Pas de
   tirage des games pour une carte qui tombe sur toute la ligue.
