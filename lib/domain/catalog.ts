@@ -1232,9 +1232,11 @@ export const PACKS: readonly PackDefinition[] = [
     gradient: ['#2f6f8f', '#10283a'],
     portee: 'TOUS',
     pourQui: 'ceux que le sort désigne',
-    // Une légendaire sur soixante-sept, une ultra rare sur quarante : un peu
-    // plus de légendaires qu'au Perso sans chance (02/11/2026).
-    weights: { C: 74_000, R: 22_000, UR: 2_500, L: 1_500 },
+    // Moins de communes (14/12/2026, à la demande de la streameuse ; 74 / 22 / 2,5 / 1,5
+    // avant) : un peu plus de cinq sur dix. Et l'ordre tenu carte par carte — cinq
+    // ultra rares à 2 % chacune, deux légendaires à 1,5 % : avant, une légendaire
+    // sortait plus souvent qu'une ultra rare.
+    weights: { C: 55_000, R: 32_000, UR: 10_000, L: 3_000 },
   },
   {
     id: 'folie',

@@ -138,7 +138,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   rareté — un test le vérifie. Un identifiant de carte retirée ne se réutilise
   jamais : la base y renvoie encore.
 - Les taux de rareté sont dans `RARITY_WEIGHTS_BASE` et dans `PACKS[].weights`.
-  Toute table doit sommer **exactement** à 100 000 — un test le vérifie.
+  Toute table doit sommer **exactement** à 100 000 — un test le vérifie. Et chaque carte d'une
+  rareté plus haute sort moins souvent que chaque carte d'une rareté plus basse, carte par carte
+  (testé, 14/12/2026 : le Commu, à 74 / 22 / 2,5 / 1,5, sortait chaque légendaire plus souvent
+  que chaque ultra rare ; il est passé à **55 / 32 / 10 / 3**, à la demande de la streameuse).
 - **Pas de plafond de points par rareté** (retiré le 12/10/2026, à la demande de
   l'organisation) : une carte pèse ce que dit son effet — la « Game ×2 » double une game,
   quelle qu'elle soit — et plus elle est rare, plus elle est forte (`power`, testé). Une

@@ -381,3 +381,18 @@ describe('la Tempête et le Booster Commu', () => {
     expect(commus(485, 545, 500)).toBe(3);
   });
 });
+
+/**
+ * Plus une rareté est haute, plus chacune de ses cartes est rare (14/12/2026) :
+ * le Commu tirait chaque légendaire plus souvent que chaque ultra rare, parce
+ * qu'il en a deux pour cinq ultra rares.
+ */
+describe('la chance de chaque carte suit sa rareté', () => {
+  it.each(PACKS.map((p) => [p.id, p] as const))('%s', (_id, pack) => {
+    const parCarte = (['C', 'R', 'UR', 'L'] as const)
+      .map((r) => ({ r, n: cartesDuPack(pack.id).filter((c) => c.rarity === r).length }))
+      .filter(({ r, n }) => n > 0 && pack.weights[r] > 0)
+      .map(({ r, n }) => pack.weights[r] / n);
+    for (let i = 1; i < parCarte.length; i += 1) expect(parCarte[i]).toBeLessThan(parCarte[i - 1]);
+  });
+});
