@@ -18764,6 +18764,11 @@ a.rgs-usage b::after {
   background: color-mix(in srgb, var(--gold) 16%, transparent);
   color: var(--gold);
 }
+/* Passé le seuil de la saison : la game sera mise de côté (16/12/2026). */
+.saisie-puce[data-ton='attente'] {
+  background: color-mix(in srgb, var(--ice) 14%, transparent);
+  color: var(--ice);
+}
 /* La carte active : une petite tuile à la couleur de sa rareté — la vignette,
    le nom et la rareté, ce qu'elle fait ici, et ce qu'elle donne. */
 .saisie-carte {

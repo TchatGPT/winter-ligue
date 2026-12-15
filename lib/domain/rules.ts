@@ -95,7 +95,11 @@ export interface ParametresSaison {
   games: number;
   /** Le Booster Finisseur tombe à cette game. */
   finisseurA: number;
-  /** Au-delà de cette game, une seule par session ; null : pas de règle. */
+  /**
+   * À partir de ce nombre de games, une seule compte par session : ses games
+   * saisies sont mises de côté, et la meilleure compte (`MEILLEURE_DE_SESSION_MINUTES`) ;
+   * null : pas de règle.
+   */
   uneParSessionApres: number | null;
   /** Combien de joueurs vont en finale ; zéro : pas de finale. */
   finalistes: number;
@@ -119,8 +123,14 @@ export interface ParametresSaison {
   fin: string;
 }
 
-/** Une session de jeu avec Lriaa : deux games d'un même joueur, au-delà du seuil, sont à cet écart au moins. */
-export const SESSION_MINUTES = 90;
+/**
+ * Une game par session, passé le seuil de la saison (16/12/2026, à la demande de
+ * l'organisation) : les games saisies pour un joueur qui a déjà ses 30 games (60
+ * en saison 2) sont mises de côté, et la meilleure — le plus de points, kills et
+ * top — compte ce délai après la première de la session. Une session dure
+ * environ 1 h 30 : une heure de marge, pour un retard ou une saisie tardive.
+ */
+export const MEILLEURE_DE_SESSION_MINUTES = 150;
 
 export const SAISONS: readonly ParametresSaison[] = [
   {

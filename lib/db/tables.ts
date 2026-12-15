@@ -84,6 +84,21 @@ export const COLLECTIONS: Collection[] = [
     ],
   },
   {
+    cle: 'gamesEnAttente',
+    table: 'games_en_attente',
+    idChamp: 'id',
+    colonnes: [
+      c('id', 'id', 'text'),
+      c('playerId', 'joueur_id', 'text'),
+      c('kills', 'kills', 'int'),
+      c('placement', 'top', 'int'),
+      c('note', 'note', 'text'),
+      c('meilleurKills', 'meilleur_kills', 'int'),
+      c('saisieA', 'saisie_le', 'ts'),
+      c('saisiePar', 'saisie_par', 'text'),
+    ],
+  },
+  {
     cle: 'packsDus',
     table: 'boosters_a_ouvrir',
     idChamp: 'id',
@@ -302,6 +317,19 @@ create table if not exists games (
   effets_cartes jsonb not null default '[]'
 );
 create index if not exists games_joueur on games (joueur_id);
+
+-- Les games mises de côté, passé le seuil de la saison : la meilleure de la session compte (16/12/2026).
+create table if not exists games_en_attente (
+  id text primary key,
+  joueur_id text not null references joueurs (id) on delete cascade deferrable initially deferred,
+  kills integer not null,
+  top integer check (top in (1, 2, 3, 6, 8, 10)),
+  note text,
+  meilleur_kills integer,
+  saisie_le timestamptz not null,
+  saisie_par text not null
+);
+create index if not exists games_en_attente_joueur on games_en_attente (joueur_id);
 
 create table if not exists boosters_a_ouvrir (
   id text primary key,

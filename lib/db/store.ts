@@ -69,6 +69,7 @@ export function emptyDatabase(): Database {
     },
     players: [],
     games: [],
+    gamesEnAttente: [],
     packsDus: [],
     ouvertures: [],
     cartesEnAttente: [],
@@ -883,6 +884,7 @@ function migrate(db: Partial<Database>): Database {
       cadeauSerie: p.cadeauSerie ?? 0,
       snowflakes: Math.min(p.snowflakes ?? 0, SOLDE_MAX_ABSOLU),
     })),
+    gamesEnAttente: db.gamesEnAttente ?? [],
     games: (db.games ?? []).map((g) => {
       const ancienne = g as typeof g & { frozen?: boolean };
       const { frozen: _frozen, ...game } = ancienne;

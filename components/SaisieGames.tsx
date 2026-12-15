@@ -43,8 +43,14 @@ interface Apercu {
   joker: boolean;
   /** Les kills de la game, carte comprise. */
   kills?: number;
+  /** Passé le seuil : la game sera mise de côté, la meilleure de la session comptera. */
+  enAttente?: { deja: number; decideA: string } | null;
 }
 type Message = { kind: 'error' | 'success' | 'info'; text: string } | null;
+
+/** L'heure de Paris d'un instant : « 01:46 ». */
+const heureDe = (iso: string) =>
+  new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
 
 /**
  * La capture est réduite avant l'envoi : 1568 px, la taille au-delà de
@@ -323,6 +329,8 @@ function FenetreIA({ joueurs, active, ferme }: { joueurs: Joueur[]; active: bool
     setMessage(null);
     let faites = 0;
     const echecs: { id: string; texte: string }[] = [];
+    /** Les games mises de côté (16/12/2026) : à qui, combien dans sa session, quand la meilleure comptera. */
+    const misesDeCote: string[] = [];
     for (const ligne of aSaisir) {
       try {
         const reponse = await fetch('/api/games', {
@@ -340,7 +348,12 @@ function FenetreIA({ joueurs, active, ferme }: { joueurs: Joueur[]; active: bool
           }),
         });
         const charge = await reponse.json();
-        if (charge.ok) faites += 1;
+        if (charge.ok && charge.data?.enAttente) {
+          const { nombre, decideA } = charge.data.enAttente as { nombre: number; decideA: string };
+          misesDeCote.push(
+            `${nomDe(ligne.joueurId)} (${nombre} dans sa session, la meilleure comptera à ${heureDe(decideA)})`,
+          );
+        } else if (charge.ok) faites += 1;
         else echecs.push({ id: ligne.joueurId!, texte: `${nomDe(ligne.joueurId)} : ${charge.error?.message ?? 'refusée'}` });
       } catch {
         echecs.push({ id: ligne.joueurId!, texte: `${nomDe(ligne.joueurId)} : le serveur n’a pas répondu` });
@@ -348,17 +361,27 @@ function FenetreIA({ joueurs, active, ferme }: { joueurs: Joueur[]; active: bool
     }
     setBusy(null);
     router.refresh();
-    if (echecs.length === 0) {
+    const deCote = misesDeCote.length
+      ? ` · mise${misesDeCote.length > 1 ? 's' : ''} de côté : ${misesDeCote.join(' · ')}`
+      : '';
+    if (echecs.length === 0 && misesDeCote.length === 0) {
       // Tout est passé : la fenêtre se ferme, le classement se met à jour derrière.
       efface();
       ferme();
+    } else if (echecs.length === 0) {
+      // Des games mises de côté : la fenêtre reste ouverte pour le dire.
+      efface();
+      setMessage({
+        kind: 'info',
+        text: `${faites} enregistrée${faites > 1 ? 's' : ''}${deCote}`,
+      });
     } else {
       // Les games passées sont passées : on ne garde que les lignes en échec,
       // pour qu'elles ne soient pas saisies deux fois.
       setLignes(lignes.filter((l) => !l.joueurId || echecs.some((e) => e.id === l.joueurId)));
       setMessage({
         kind: 'error',
-        text: `${faites} enregistrée${faites > 1 ? 's' : ''}, ${echecs.length} refusée${echecs.length > 1 ? 's' : ''} — ${echecs.map((e) => e.texte).join(' · ')}`,
+        text: `${faites} enregistrée${faites > 1 ? 's' : ''}, ${echecs.length} refusée${echecs.length > 1 ? 's' : ''} — ${echecs.map((e) => e.texte).join(' · ')}${deCote}`,
       });
     }
   }
@@ -702,6 +725,18 @@ function LigneResultat({
         )}
         {!assigne ? (
           <span className="saisie-sans">Pas de game : il n’est pas dans la ligue</span>
+        ) : apercu?.enAttente ? (
+          <span
+            className="saisie-puce"
+            data-ton="attente"
+            title="Passé le seuil de la saison, une game par session : la meilleure de la session compte."
+          >
+            ⏳ Mise de côté
+            {apercu.enAttente.deja > 0
+              ? ` (${apercu.enAttente.deja} déjà dans sa session)`
+              : ''}{' '}
+            : la meilleure comptera à {heureDe(apercu.enAttente.decideA)}
+          </span>
         ) : carte ? (
           <CarteDeLaGame cardId={carte.cardId} donne={clone ? `${kills} kills` : points(carte.points)} ici={ici} eteinte={jokerJoue} />
         ) : (

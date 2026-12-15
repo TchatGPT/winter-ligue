@@ -302,7 +302,8 @@ export function Regles({
               </li>
               {saison.uneParSessionApres !== null && (
                 <li>
-                  Passé la {saison.uneParSessionApres}ᵉ, <b>une game par session</b>.
+                  À partir de {saison.uneParSessionApres} games, <b>une game par session</b> : la meilleure de la
+                  session compte.
                 </li>
               )}
               <li>Top 6, 8 et 10 ne rapportent rien seuls : ils servent aux cartes.</li>

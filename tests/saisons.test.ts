@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Database, Game } from '@/lib/db/entities';
 import { emptyDatabase } from '@/lib/db/store';
-import { parametresSaison, SESSION_MINUTES } from '@/lib/domain/rules';
+import { MEILLEURE_DE_SESSION_MINUTES, parametresSaison } from '@/lib/domain/rules';
 import { rattacheCompteTwitch } from '@/lib/services/comptes';
 import { jokersDe } from '@/lib/services/effects';
-import { objectifGamesDe, prochaineGamePossible } from '@/lib/services/league';
+import { gamesComptees, objectifGamesDe } from '@/lib/services/league';
 import { credit } from '@/lib/services/ledger';
 import { ajoutePackDu, fileDesPacks, ouvreProchainDu, packEffectif, verifieFinisseur } from '@/lib/services/packs';
 import { estResponsableSaison, nouvelleSaison } from '@/lib/services/saisons';
+import { doitAttendre, metEnAttente, regleSessionsEchues } from '@/lib/services/sessions';
 
 /**
  * Les saisons (12/11/2026) : la Mini Ligue — 33 games, le Finisseur à la 30ᵉ
@@ -67,34 +68,35 @@ describe('la Mini Ligue', () => {
     expect(verifieFinisseur(db, id)).toBeNull();
   });
 
-  it('passé la 30ᵉ, une seule game par session', () => {
+  it('à 30 games, les suivantes sont mises de côté : une seule compte par session', () => {
     const { db, id } = base(1);
-    const jouees = joue(db, id, 30);
-    const derniere = Date.parse(jouees.at(-1)!.createdAt);
-    // La 31ᵉ, juste après la 30ᵉ : même session, refusée.
-    expect(prochaineGamePossible(db, id, new Date(derniere + 10 * 60_000))).not.toBeNull();
-    // Une session plus tard : permise.
-    expect(prochaineGamePossible(db, id, new Date(derniere + SESSION_MINUTES * 60_000 + 1))).toBeNull();
+    joue(db, id, 30);
+    expect(doitAttendre(db, id)).toBe(true);
+    const joueur = db.players.find((p) => p.id === id)!;
+    const t = new Date(T0 + 300 * 3_600_000);
+    metEnAttente(db, joueur, { kills: 4, placement: null }, 'modo', t);
+    metEnAttente(db, joueur, { kills: 8, placement: 1 }, 'modo', new Date(t.getTime() + 20 * 60_000));
+    expect(gamesComptees(db, id)).toBe(30);
+    regleSessionsEchues(db, new Date(t.getTime() + MEILLEURE_DE_SESSION_MINUTES * 60_000));
+    expect(gamesComptees(db, id)).toBe(31);
   });
 
   it('avant la 30ᵉ, autant de games qu’on veut dans une session', () => {
     const { db, id } = base(1);
-    const jouees = joue(db, id, 20);
-    expect(prochaineGamePossible(db, id, new Date(Date.parse(jouees.at(-1)!.createdAt) + 60_000))).toBeNull();
+    joue(db, id, 29);
+    expect(doitAttendre(db, id)).toBe(false);
   });
 
   it('en saison 2 : le Finisseur à la 60ᵉ, puis cinq games, une par session', () => {
     const s = parametresSaison(2);
     expect(s).toMatchObject({ games: 65, finisseurA: 60, uneParSessionApres: 60 });
     const { db, id } = base(2);
-    const jouees = joue(db, id, 59);
+    joue(db, id, 59);
     expect(verifieFinisseur(db, id)).toBeNull();
-    expect(prochaineGamePossible(db, id, new Date(Date.parse(jouees.at(-1)!.createdAt) + 60_000))).toBeNull();
-    const soixantieme = joue(db, id, 1, T0 + 200 * 3_600_000);
+    expect(doitAttendre(db, id)).toBe(false);
+    joue(db, id, 1, T0 + 200 * 3_600_000);
     expect(verifieFinisseur(db, id)?.packId).toBe('finisseur');
-    const apres = Date.parse(soixantieme[0].createdAt);
-    expect(prochaineGamePossible(db, id, new Date(apres + 10 * 60_000))).not.toBeNull();
-    expect(prochaineGamePossible(db, id, new Date(apres + SESSION_MINUTES * 60_000 + 1))).toBeNull();
+    expect(doitAttendre(db, id)).toBe(true);
   });
 });
 

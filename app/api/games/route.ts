@@ -4,18 +4,15 @@ import { estLaStreameuse } from '@/lib/domain/streameuse';
 import { toResponse } from '@/lib/api/errors';
 import { fail, guard, ok } from '@/lib/api/respond';
 import { deleteGameSchema, gameSchema, updateGameSchema } from '@/lib/api/schemas';
-import type { Game } from '@/lib/db/entities';
-import { getStore, newId } from '@/lib/db/store';
+import { getStore } from '@/lib/db/store';
 import { getCard } from '@/lib/domain/catalog';
-import { parametresSaison } from '@/lib/domain/rules';
-import { rewardForGame } from '@/lib/domain/economy';
 import { LIMITS } from '@/lib/security/ratelimit';
-import { appliqueCartesEnAttente, jokerDe, regleCartesSansAttendre, utiliseJoker } from '@/lib/services/effects';
-import { gamesComptees, limiteDe, prochaineGamePossible, recomputeGame } from '@/lib/services/league';
+import { jokerDe } from '@/lib/services/effects';
+import { enregistreGame } from '@/lib/services/enregistreGame';
+import { gamesComptees, limiteDe, recomputeGame } from '@/lib/services/league';
 import { corrigeGame, supprimeGame, type Correction } from '@/lib/services/corrections';
-import { audit, credit } from '@/lib/services/ledger';
-import { verifieFinisseur } from '@/lib/services/packs';
-import { facteurGain } from '@/lib/services/evenements';
+import { audit } from '@/lib/services/ledger';
+import { doitAttendre, metEnAttente, regleSessionsEchues } from '@/lib/services/sessions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,6 +35,10 @@ export const dynamic = 'force-dynamic';
  * Le Joker : si le joueur en garde un, la modération peut le servir sur cette
  * game. Elle est enregistrée, passée — ni points, ni flocons, ni carte active,
  * qui attend la game suivante — et le Joker est consommé.
+ *
+ * Passé le seuil de la saison (30 games, puis 60), la game est mise de côté :
+ * la meilleure de la session comptera 2 h 30 après la première
+ * (`lib/services/sessions.ts`). La réponse le dit (`enAttente`).
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const g = await guard(request, {
@@ -50,6 +51,9 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const result = await getStore().transaction((db) => {
+      // Les sessions échues d'abord : la meilleure game d'une session finie
+      // compte avant celle qu'on saisit.
+      regleSessionsEchues(db);
       const player = db.players.find((p) => p.id === g.body.playerId);
       if (!player) return { error: 'JOUEUR' as const };
       // La streameuse ne joue pas : quoi que propose l'écran, aucune game.
@@ -57,84 +61,18 @@ export async function POST(request: Request): Promise<NextResponse> {
       if (player.horsLigue) return { error: 'HORS_LIGUE' as const };
 
       if (gamesComptees(db, player.id) >= limiteDe(db, player)) return { error: 'LIMITE' as const };
-      // Passé la 35ᵉ game de la Mini Ligue, une par session. Une game passée
-      // par un Joker ne compte pas : elle reste permise.
-      const libre = g.body.joker ? null : prochaineGamePossible(db, player.id);
-      if (libre) {
-        const seuil = parametresSaison(db.config.numero).uneParSessionApres;
-        return { error: 'SESSION' as const, libre: libre.toISOString(), seuil };
-      }
       if (g.body.joker && !jokerDe(db, player.id)) return { error: 'JOKER' as const };
+      const auteur = g.session?.sub ?? 'admin';
 
-      const now = new Date().toISOString();
-      const game: Game = {
-        id: newId(),
-        playerId: player.id,
-        kills: g.body.kills,
-        placement: g.body.placement,
-        bonusPoints: 0,
-        skipped: false,
-        score: 0,
-        note: g.body.note ?? null,
-        playedAt: now,
-        createdAt: now,
-        applied: [],
-      };
-      db.games.push(game);
-
-      if (g.body.joker) {
-        // Le Joker : la game reste visible, mais ne compte pas. Rien d'autre ne
-        // se règle dessus.
-        game.skipped = true;
-        recomputeGame(db, game);
-        const joker = utiliseJoker(db, game)!;
-        audit(
-          db,
-          g.session?.sub ?? 'admin',
-          'GAME_JOKER',
-          player.id,
-          `${game.kills} kills — Joker joué : la game ne compte pas`,
-        );
-        return {
-          game,
-          reward: rewardForGame(0, null),
-          payout: 0,
-          cartes: [joker],
-          finisseur: false,
-        };
+      // Passé le seuil de la saison (30, puis 60), une game par session : la
+      // game est mise de côté, et la meilleure de la session comptera
+      // (16/12/2026). Un Joker, lui, se joue tout de suite.
+      if (!g.body.joker && doitAttendre(db, player.id)) {
+        const session = metEnAttente(db, player, g.body, auteur);
+        return { enAttente: { nombre: session.games.length, decideA: session.decideA } };
       }
-      recomputeGame(db, game);
 
-      // La carte active de ce joueur tombe maintenant, et disparaît.
-      const cartes = appliqueCartesEnAttente(db, game, { meilleurKills: g.body.meilleurKills ?? null });
-
-      const reward = rewardForGame(game.kills, game.placement);
-      // Une Manne double les flocons de cette game ; un évènement « flocons
-      // doublés » en cours s'applique à tout le monde, et se cumule avec elle :
-      // elle est personnelle et consommée, lui est collectif et gratuit.
-      const payout = Math.round(reward.total * cartes.facteurFlocons * facteurGain(db));
-      credit(db, player.id, payout, 'GAME', game.id);
-
-      // La dernière game de la saison vaut un pack Finisseur, mis en file.
-      const finisseur = verifieFinisseur(db, player.id);
-
-      // Ce qui n'attend pas une nouvelle game se règle : une carte qui relève
-      // une game déjà jouée, et, si c'était sa dernière game, celles qui
-      // attendaient encore une prochaine.
-      const suite = regleCartesSansAttendre(db, player.id);
-      const toutes = [...cartes.cartes, ...suite];
-
-      audit(
-        db,
-        g.session?.sub ?? 'admin',
-        'GAME_ENREGISTREE',
-        player.id,
-        `${game.kills} kills — ${game.score} pts${
-          toutes.length ? ` — cartes : ${toutes.map((c) => `${c.nom} (${c.resultat})`).join(', ')}` : ''
-        }`,
-      );
-
-      return { game, reward, payout, cartes: toutes, finisseur: finisseur !== null };
+      return enregistreGame(db, player, g.body, auteur);
     });
 
     if ('error' in result) {
@@ -145,17 +83,6 @@ export async function POST(request: Request): Promise<NextResponse> {
         return fail('CONFLIT', 'Ce compte ne joue pas dans la ligue : décoche « ne joue pas » dans Modération → Joueurs.');
       }
       if (result.error === 'JOKER') return fail('CONFLIT', 'Ce joueur n’a pas de Joker à jouer.');
-      if (result.error === 'SESSION') {
-        const heure = new Date(result.libre).toLocaleTimeString('fr-FR', {
-          timeZone: 'Europe/Paris',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-        return fail(
-          'CONFLIT',
-          `Passé la ${result.seuil}ᵉ game, une seule compte par session : la prochaine de ce joueur à partir de ${heure}.`,
-        );
-      }
       return result.error === 'JOUEUR'
         ? fail('INTROUVABLE', 'Joueur introuvable.')
         : fail('CONFLIT', 'Ce joueur a atteint sa limite de games pour la saison.');

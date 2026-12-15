@@ -32,7 +32,8 @@ describe('le bilan de la saison', () => {
     expect(b.kills).toBe(comptees.reduce((n, g) => n + g.kills, 0));
     expect(b.top1).toBe(comptees.filter((g) => g.placement === 1).length);
     expect(b.top3).toBeGreaterThanOrEqual(b.top1);
-    expect(b.killsParGame).toBeCloseTo(b.kills / b.games, 1);
+    // Arrondie au dixième, comme dans le bilan : à 0,05 près, toBeCloseTo échouait une fois sur trois.
+    expect(b.killsParGame).toBe(Math.round((b.kills / b.games) * 10) / 10);
     expect(b.subs).toBe(db.config.totalSubs);
   });
 

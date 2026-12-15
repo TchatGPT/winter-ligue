@@ -16,6 +16,7 @@ import { PiedDePage } from '@/components/PiedDePage';
 import { EvenementsFlottants } from '@/components/EvenementsFlottants';
 import { getStore } from '@/lib/db/store';
 import { evenementsActifs } from '@/lib/services/evenements';
+import { regleLesSessionsEchues } from '@/lib/services/sessions';
 
 const barlow = Barlow({
   subsets: ['latin'],
@@ -89,6 +90,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // compris —, sans rien pouvoir y faire. Une session prime toujours.
   const visiteur = !connecte && (await estVisiteur());
   const dansLaLigue = connecte || visiteur;
+  // Une game par session, passé le seuil (16/12/2026) : la meilleure d'une
+  // session finie compte au premier passage — le site n'a pas de tâche planifiée.
+  if (dansLaLigue) await regleLesSessionsEchues();
   // Les évènements de subs en cours, pour le bandeau du haut sur téléphone
   // (sur ordinateur, ils sont dans la colonne de gauche), et
   // l'inscription : un joueur sans pseudo Warzone le donne avant tout le

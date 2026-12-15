@@ -15,7 +15,7 @@ import type { Database, Game, Player } from '@/lib/db/entities';
 import { getStore } from '@/lib/db/store';
 import { rank, scoreGame, totalsFor, type PlayerTotals, type ScoredGame } from '@/lib/domain/scoring';
 import { getCard, momentDe, resumeEffet } from '@/lib/domain/catalog';
-import { parametresSaison, SESSION_MINUTES } from '@/lib/domain/rules';
+import { parametresSaison } from '@/lib/domain/rules';
 import type { CardDefinition, Rarity } from '@/lib/domain/types';
 
 /** Réécrit le score d'une game à partir de ses composantes. À appeler après toute modification. */
@@ -51,29 +51,6 @@ export function estUnClone(game: Pick<Game, 'applied'>): boolean {
 /** Le nombre de games jouées qui comptent pour ce joueur : ni les games passées, ni un clone. */
 export function gamesComptees(db: Database, playerId: string): number {
   return db.games.filter((g) => g.playerId === playerId && !g.skipped && !estUnClone(g)).length;
-}
-
-/**
- * Passé le seuil de la saison (`uneParSessionApres` : la 30ᵉ game de la Mini
- * Ligue), une seule game compte par session de jeu avec Lriaa. Rend l'heure à
- * partir de laquelle ce joueur peut de nouveau en jouer une, ou null s'il le
- * peut maintenant : sa dernière game comptée, au-delà du seuil, a moins d'une
- * session (`SESSION_MINUTES`).
- */
-export function prochaineGamePossible(db: Database, playerId: string, now = new Date()): Date | null {
-  const seuil = parametresSaison(db.config.numero).uneParSessionApres;
-  if (seuil === null) return null;
-  // Les games qu'il a jouées, même passées à un autre par un échange — et pas
-  // celles qu'il a reçues : la session se compte sur ce qu'il a joué.
-  const origine = (g: (typeof db.games)[number]) => g.applied.find((a) => a.de)?.de ?? g.playerId;
-  const comptees = db.games
-    .filter((g) => origine(g) === playerId && !g.skipped && !estUnClone(g))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  // La game qu'on saisit serait la (n + 1)ᵉ : la règle vaut dès la 36ᵉ.
-  if (comptees.length < seuil) return null;
-  const derniere = comptees.at(-1)!;
-  const libre = new Date(Date.parse(derniere.createdAt) + SESSION_MINUTES * 60_000);
-  return libre.getTime() > now.getTime() ? libre : null;
 }
 
 /**

@@ -111,6 +111,26 @@ export interface AppliedEffect {
   copieDe?: string;
 }
 
+/**
+ * Une game mise de côté (16/12/2026) : saisie pour un joueur qui a déjà le
+ * nombre de games du seuil de la saison (`uneParSessionApres`). Ni points, ni
+ * flocons, ni carte : elle attend la fin de sa session, où la meilleure de la
+ * session devient une vraie game (`regleSessionsEchues`) et les autres
+ * s'effacent. Seule la modération les voit.
+ */
+export interface GameEnAttente {
+  id: string;
+  playerId: string;
+  kills: number;
+  placement: Placement;
+  note: string | null;
+  /** Les kills du meilleur tueur de la partie, pour les cartes qui les copient. */
+  meilleurKills: number | null;
+  saisieA: string;
+  /** Qui l'a saisie : le compte de modération. */
+  saisiePar: string;
+}
+
 export interface Game {
   id: string;
   playerId: string;
@@ -482,6 +502,8 @@ export interface Database {
   config: LeagueConfig;
   players: Player[];
   games: Game[];
+  /** Les games mises de côté, en attente de la fin de leur session. */
+  gamesEnAttente: GameEnAttente[];
   packsDus: PackDu[];
   ouvertures: OuverturePack[];
   cartesEnAttente: CarteEnAttente[];

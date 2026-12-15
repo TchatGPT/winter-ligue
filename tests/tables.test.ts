@@ -12,7 +12,7 @@ function base(): Database {
         activisionId: null, snowflakes: 100, subsOfferts: 0, creneauxBonus: 0, immuniseJusqua: null, joinedAt: '2026-09-01T00:00:00.000Z', active: true, role: 'joueur', sessionsDepuis: null, roleManuel: false,
       },
     ],
-    games: [], packsDus: [], ouvertures: [], cartesEnAttente: [], ledger: [], subEvents: [],
+    games: [], gamesEnAttente: [], packsDus: [], ouvertures: [], cartesEnAttente: [], ledger: [], subEvents: [],
     audit: [], reglagesPacks: [], batailles: [], evenements: [], codesCadeaux: [], subsTwitch: [],
   };
 }

@@ -4,9 +4,10 @@ import { guard, ok } from '@/lib/api/respond';
 import { placementSchema, uuid } from '@/lib/api/schemas';
 import type { Database, Game } from '@/lib/db/entities';
 import { getStore, newId } from '@/lib/db/store';
-import { GAME_LIMITS } from '@/lib/domain/rules';
+import { GAME_LIMITS, MEILLEURE_DE_SESSION_MINUTES, placementPoints } from '@/lib/domain/rules';
 import { appliqueCartesEnAttente, jokerDe, regleCartesSansAttendre } from '@/lib/services/effects';
 import { recomputeGame } from '@/lib/services/league';
+import { doitAttendre, sessionsDe } from '@/lib/services/sessions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,11 @@ export interface ApercuLigne {
   joker: boolean;
   /** Les kills de la game, carte comprise : Écho Lointain les remplace par ceux du meilleur. */
   kills: number;
+  /**
+   * Passé le seuil de la saison (16/12/2026) : la game sera mise de côté. Combien
+   * le sont déjà dans sa session, et quand la meilleure comptera. Nul : elle compte tout de suite.
+   */
+  enAttente: { deja: number; decideA: string } | null;
 }
 
 /**
@@ -60,6 +66,22 @@ export async function POST(request: Request): Promise<NextResponse> {
     const db = structuredClone(lecture) as Database;
     const now = new Date().toISOString();
     return g.body.lignes.map((ligne): ApercuLigne => {
+      // Au seuil : mise de côté, sans carte ni flocons ; la meilleure de la session comptera.
+      if (doitAttendre(db, ligne.playerId)) {
+        const session = sessionsDe(db, ligne.playerId).at(-1);
+        const ouverte = session && Date.parse(session.decideA) > Date.now() ? session : null;
+        return {
+          playerId: ligne.playerId,
+          score: ligne.kills + placementPoints(g.body.placement),
+          carte: null,
+          joker: false,
+          kills: ligne.kills,
+          enAttente: {
+            deja: ouverte?.games.length ?? 0,
+            decideA: ouverte?.decideA ?? new Date(Date.now() + MEILLEURE_DE_SESSION_MINUTES * 60_000).toISOString(),
+          },
+        };
+      }
       const joker = jokerDe(db, ligne.playerId) !== null;
       const game: Game = {
         id: newId(),
@@ -87,6 +109,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         carte: carte ? { cardId: carte.cardId, nom: carte.nom, points: carte.points, resultat: carte.resultat } : null,
         joker,
         kills: game.kills,
+        enAttente: null,
       };
     });
   });

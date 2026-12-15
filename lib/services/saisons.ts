@@ -47,6 +47,7 @@ export function nouvelleSaison(db: Database, numero: number, acteur: string, now
   };
 
   db.games = [];
+  db.gamesEnAttente = [];
   db.packsDus = [];
   db.ouvertures = [];
   db.cartesEnAttente = [];

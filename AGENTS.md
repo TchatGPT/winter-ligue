@@ -48,8 +48,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Les saisons** (`SAISONS`, `parametresSaison`, décidé le 12/11/2026) : la saison en
   cours est en base (`config.numero`). **Saison 1, la Mini Ligue** (22 novembre → 4
   janvier) : 33 games, le Booster Finisseur à la 30ᵉ (`finisseurA`, `verifieFinisseur` ;
-  38 et 35 jusqu'au 15/11/2026), passé la 30ᵉ **une game par session** de 1 h 30 avec Lriaa (`prochaineGamePossible`,
-  vérifié à la saisie), **pas de finale** (`finalistes: 0`). **Saison 2** (4 janvier →
+  38 et 35 jusqu'au 15/11/2026), à partir de 30 games **une game par session** de 1 h 30 avec Lriaa
+  (16/12/2026, `lib/services/sessions.ts`) : les games saisies pour un joueur au seuil
+  (`uneParSessionApres`) sont **mises de côté** (`GameEnAttente`, table `games_en_attente`) — ni
+  points, ni flocons, ni carte, invisibles des joueurs ; la saisie le dit à la modération — et
+  2 h 30 après la première de la session (`MEILLEURE_DE_SESSION_MINUTES`), **la meilleure** — le
+  plus de points, kills et top, à égalité la première — devient une vraie game (`enregistreGame`,
+  sorti de la saisie), les autres s'effacent. Sans tâche planifiée, les sessions échues se règlent
+  au premier passage (`regleLesSessionsEchues` : la mise en page, la page des duels, la saisie).
+  Un Joker se joue tout de suite. **Pas de finale** (`finalistes: 0`). **Saison 2** (4 janvier →
   mi-mars) : 65 games — le Booster Finisseur à la 60ᵉ, puis cinq games, une par session
   (12/11/2026). L'accueil écrit la saison en cours et ses dates indicatives (`periode`).
   On change de saison par le panneau « Saison en cours » de Modération → Saison

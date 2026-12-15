@@ -10,6 +10,7 @@ import { DUEL } from '@/lib/domain/rules';
 import { LIMITS } from '@/lib/security/ratelimit';
 import { creeBataille, tableauBatailles, topSemaine, verifieAttente, vueBataille } from '@/lib/services/batailles';
 import { donateursEnDuel } from '@/lib/services/packs';
+import { regleLesSessionsEchues } from '@/lib/services/sessions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   const g = await guard(request, { scope: 'batailles-read' });
   if (!g.ok) return g.response;
   if (!g.session && !(await estVisiteur())) return fail('NON_AUTHENTIFIE', 'Connexion requise.');
+  // La page des duels se relit toutes les deux secondes : une session finie s'y règle (16/12/2026).
+  await regleLesSessionsEchues();
 
   const { batailles, top, balance, cadeaux } = await getStore().read((db) => {
     const joueurId = playerIdOf(g.session);
