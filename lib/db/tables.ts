@@ -96,6 +96,7 @@ export const COLLECTIONS: Collection[] = [
       c('meilleurKills', 'meilleur_kills', 'int'),
       c('saisieA', 'saisie_le', 'ts'),
       c('saisiePar', 'saisie_par', 'text'),
+      c('pseudo', 'pseudo', 'text'),
     ],
   },
   {
@@ -330,6 +331,9 @@ create table if not exists games_en_attente (
   saisie_par text not null
 );
 create index if not exists games_en_attente_joueur on games_en_attente (joueur_id);
+-- Le pseudo, pour lire la table à l'œil (18/12/2026).
+alter table games_en_attente add column if not exists pseudo text;
+update games_en_attente g set pseudo = j.pseudo from joueurs j where j.id = g.joueur_id and g.pseudo is null;
 
 create table if not exists boosters_a_ouvrir (
   id text primary key,

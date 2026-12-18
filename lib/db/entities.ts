@@ -121,6 +121,8 @@ export interface AppliedEffect {
 export interface GameEnAttente {
   id: string;
   playerId: string;
+  /** Son pseudo à la saisie, pour lire la table dans Supabase (18/12/2026) ; le site lit le joueur. */
+  pseudo: string | null;
   kills: number;
   placement: Placement;
   note: string | null;

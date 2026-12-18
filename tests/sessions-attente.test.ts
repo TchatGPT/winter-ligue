@@ -51,6 +51,7 @@ describe('une game par session, passé le seuil', () => {
     const { db, joueur } = ligue();
     const session = metEnAttente(db, joueur, { kills: 8, placement: 1 }, 'modo', a(0));
     expect(session.games).toHaveLength(1);
+    expect(session.games[0].pseudo).toBe('Tharka');
     expect(session.decideA).toBe(new Date(T0 + DELAI).toISOString());
     expect(gamesComptees(db, joueur.id)).toBe(30);
     expect(gamesOf(db, joueur.id)).toHaveLength(30);

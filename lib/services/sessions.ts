@@ -83,6 +83,7 @@ export function metEnAttente(
   db.gamesEnAttente.push({
     id: newId(),
     playerId: joueur.id,
+    pseudo: joueur.pseudo,
     kills: saisie.kills,
     placement: saisie.placement,
     note: saisie.note ?? null,
