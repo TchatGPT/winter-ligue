@@ -734,12 +734,13 @@ export const CARDS: readonly CardDefinition[] = [
   {
     id: 'sommet-atteint',
     name: 'Sommet Atteint',
-    subtitle: '+10 pts bonus',
+    subtitle: '+5 pts bonus',
     rarity: 'C',
     glyph: '🚩',
     description:
-      '+10 points bonus sur ton total, tout de suite.',
-    effect: { kind: 'bonus_total', value: 10 },
+      '+5 points bonus sur ton total, tout de suite.',
+    // 5 depuis le 18/12/2026 (10 avant).
+    effect: { kind: 'bonus_total', value: 5 },
     nature: 'bonus',
     power: 11,
     packs: ['finisseur'],
@@ -748,12 +749,13 @@ export const CARDS: readonly CardDefinition[] = [
   {
     id: 'drapeau-plante',
     name: 'Drapeau Planté',
-    subtitle: '+15 pts bonus',
+    subtitle: '+8 pts bonus',
     rarity: 'R',
     glyph: '🏳',
     description:
-      '+15 points bonus sur ton total, tout de suite.',
-    effect: { kind: 'bonus_total', value: 15 },
+      '+8 points bonus sur ton total, tout de suite.',
+    // 8 depuis le 18/12/2026 (15 avant).
+    effect: { kind: 'bonus_total', value: 8 },
     nature: 'bonus',
     power: 31,
     packs: ['finisseur'],
