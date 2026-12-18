@@ -133,6 +133,31 @@ describe('les boosters de la Summer', () => {
 });
 
 describe('les cartes de toute la ligue', () => {
+  it('« Fonte des Neiges » supprime la vraie pire game, même déjà touchée par une carte (18/12/2026)', () => {
+    const db = base('a', 'b');
+    const zero = game(db, 'a', 4, 3);
+    const sept = game(db, 'a', 7);
+    game(db, 'b', 30);
+    // Nuit Blanche met la pire à zéro : elle porte une carte, et reste la pire.
+    ouvre(db, 'nuit-blanche', ['a']);
+    const touchee = [zero, sept].find((g) => g.applied.length > 0)!;
+    expect(touchee.score).toBe(0);
+    const o = ouvre(db, 'deneigement', ['a', 'b']);
+    expect(touchee.skipped).toBe(true);
+    expect([zero, sept].filter((g) => !g.skipped)).toHaveLength(1);
+    expect(cartesDe(db, o).find((c) => c.joueurId === 'a')!.gameId).toBe(touchee.id);
+  });
+
+  it('« Fonte des Neiges » ne supprime jamais une game figée', () => {
+    const db = base('a');
+    const figee = game(db, 'a', 2);
+    const autre = game(db, 'a', 9);
+    figee.applied.push({ id: 'f', cardId: 'statue-de-givre', ouvertureId: 'of', points: 0, at: figee.createdAt });
+    ouvre(db, 'deneigement', ['a']);
+    expect(figee.skipped).toBe(false);
+    expect(autre.skipped).toBe(true);
+  });
+
   it('« Pluie Blanche » verse 500 flocons à chacun, au grand livre', () => {
     const db = base('a', 'b', 'c');
     // Un solde déjà garni : le compte rendu dit ce qui est versé, pas le solde

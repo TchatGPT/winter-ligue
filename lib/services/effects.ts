@@ -1067,10 +1067,13 @@ function regleRoue(
       break;
 
     case 'supprime_pire':
+      // La vraie pire game (18/12/2026), même déjà touchée par une carte : elle ne
+      // prenait que les games sans carte, et sautait celles que Nuit Blanche avait
+      // mises à zéro pour en supprimer une meilleure. Jamais une game figée.
       for (const m of groupe) {
-        const libres = gamesSansCarte(db, m.joueur.id);
+        const libres = comptees(db, m.joueur.id).filter((g) => !estFigee(g));
         if (libres.length === 0) {
-          pour(m, sansEffet('aucune game libre, sans effet'));
+          pour(m, sansEffet('aucune game à supprimer, sans effet'));
           continue;
         }
         const pire = [...libres].sort((a, b) => a.score - b.score || a.playedAt.localeCompare(b.playedAt))[0];
