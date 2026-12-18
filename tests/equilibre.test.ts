@@ -461,7 +461,7 @@ describe('le Grand Dégel', () => {
     const bonne = game(db, 'a', 12, 1);
     const pire = game(db, 'a', 2);
     const figee = game(db, 'a', 0);
-    // La game à 0 point porte déjà une carte : elle n'est pas touchée.
+    // La game à 0 point est figée : elle n'est pas touchée.
     pose(db, 'a', 'permafrost', 1);
     figee.applied.push({ id: 'x', cardId: 'permafrost', ouvertureId: 'o', points: 0, at: '' });
     regleCartesSansAttendre(db, 'a');
@@ -471,6 +471,17 @@ describe('le Grand Dégel', () => {
     expect(bonne.skipped).toBe(false);
     expect(figee.skipped).toBe(false);
     expect(enAttente(db, 'a')).toHaveLength(0);
+  });
+
+  it('supprime la vraie pire, même déjà touchée par une carte (18/12/2026)', () => {
+    const db = base('a');
+    const sans = game(db, 'a', 7);
+    const zero = game(db, 'a', 0);
+    zero.applied.push({ id: 'x', cardId: 'nuit-blanche', ouvertureId: 'o', points: -22, at: '' });
+    pose(db, 'a', 'grand-degel', 1);
+    regleCartesSansAttendre(db, 'a');
+    expect(zero.skipped).toBe(true);
+    expect(sans.skipped).toBe(false);
   });
 
   it('attend une game à supprimer', () => {

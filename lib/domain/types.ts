@@ -198,10 +198,9 @@ export type CardEffect =
    */
   | { kind: 'fige_meilleure' }
   /**
-   * « Supprime ta pire game » : la pire game encore sans carte du joueur ne
-   * compte plus (elle est passée), et son créneau est rendu. Seulement la
-   * sienne, jamais celle d'un autre ; une game qui porte une carte — figée,
-   * relevée, frappée d'un malus — n'est pas touchée.
+   * « Supprime ta pire game » : la pire game du joueur ne compte plus (elle est
+   * passée), et son créneau est rendu. Seulement la sienne, jamais celle d'un
+   * autre ; même déjà touchée par une carte, sauf figée (18/12/2026).
    */
   | { kind: 'supprime_pire' }
   /* ------------------------------ Tout de suite --------------------------- */

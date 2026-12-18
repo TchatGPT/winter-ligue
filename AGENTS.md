@@ -121,10 +121,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   le Troc, le Pacte, la Cryogénisation et les « fige » — vise toute game comptée
   **qui n'est pas figée** (`gamesPrenables`, décidé le 13/11/2026) : une carte déjà
   jouée dessus (un ×2, un bonus, un Pacte) ne la protège pas ; seules une carte qui
-  fige (`estFigee`) et l'immunité du joueur le font. La **Fonte des Neiges** supprime la **vraie
-  pire game**, même déjà touchée par une carte, jamais une figée (18/12/2026 : elle sautait les
-  games que Nuit Blanche avait mises à zéro). Le Grand Dégel, la Remontée et la Soudure de Glace
-  ne prennent toujours qu'une game sans carte.
+  fige (`estFigee`) et l'immunité du joueur le font. La **Fonte des Neiges**, le
+  **Grand Dégel**, la **Remontée** et la **Soudure de Glace** prennent la **vraie pire game**, même
+  déjà touchée par une carte, jamais une figée (18/12/2026 : elles sautaient les games que Nuit
+  Blanche avait mises à zéro). Le Feu de Camp ne relève toujours qu'une game sans carte.
   Les bonus qu'on pose sur sa propre game gardent « une game, une carte »
   (`gamesSansCarte`). Les **multiplicateurs des roues** (Tonnerre de Neige, Réveil du
   Glacier) prennent toute game qui marque, même déjà touchée par un bonus ou un ×Perso, sauf une
@@ -218,7 +218,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   les Top 1 à 3 rapportent points et flocons ; Top 6, 8 et 10 servent aux cartes
   (« +10 si Top 8 »). Un Top N veut dire « fini dans les N premiers ».
 - **Le Grand Dégel** (`kind: 'supprime_pire'`, légendaire du Booster Perso) passe la pire
-  game encore sans carte du joueur — la sienne, jamais celle d'un autre : elle ne compte
+  game du joueur, sauf figée — la sienne, jamais celle d'un autre : elle ne compte
   plus, son créneau est rendu, ses flocons restent. Comme une game annulée par un Joker,
   elle ne se rétablit pas.
 - **Le Joker** (`kind: 'joker'`, Booster Perso) est gardé, jamais consommé de lui-même :

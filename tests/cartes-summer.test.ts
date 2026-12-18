@@ -148,6 +148,28 @@ describe('les cartes de toute la ligue', () => {
     expect(cartesDe(db, o).find((c) => c.joueurId === 'a')!.gameId).toBe(touchee.id);
   });
 
+  it('« Remontée » et « Soudure de Glace » prennent aussi les vraies pires, déjà touchées ou non (18/12/2026)', () => {
+    const db = base('a', 'b');
+    const touche = (g: Game) =>
+      g.applied.push({ id: `t${g.id}`, cardId: 'nuit-blanche', ouvertureId: 'on', points: 0, at: g.createdAt });
+    const zero = game(db, 'a', 0);
+    touche(zero);
+    const dix = game(db, 'a', 10);
+    game(db, 'a', 20);
+    ouvre(db, 'remontee', ['a']);
+    expect([zero.score, dix.score]).toEqual([10, 10]);
+
+    const un = game(db, 'b', 1);
+    touche(un);
+    const deux = game(db, 'b', 2);
+    touche(deux);
+    const sans = game(db, 'b', 15);
+    ouvre(db, 'soudure-de-glace', ['b']);
+    expect(un.skipped).toBe(true);
+    expect(deux.score).toBe(3);
+    expect(sans).toMatchObject({ score: 15, skipped: false });
+  });
+
   it('« Fonte des Neiges » ne supprime jamais une game figée', () => {
     const db = base('a');
     const figee = game(db, 'a', 2);

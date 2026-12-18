@@ -470,10 +470,11 @@ function regleSurJouee(db: Database, pendante: CarteEnAttente, card: CardDefinit
   const effect = card.effect;
   const attend: Reglement = { points: 0, resultat: '', facteurFlocons: 1, regle: false, gameId: null };
   if (effect.kind === 'supprime_pire') {
-    // La pire game encore sans carte ; à égalité, la plus ancienne. La carte
-    // s'y inscrit, puis la game est passée : elle ne compte plus, son créneau
-    // est rendu. Ses flocons, déjà versés, restent.
-    const libres = gamesSansCarte(db, pendante.joueurId);
+    // La vraie pire game, même déjà touchée par une carte, jamais une figée
+    // (18/12/2026) ; à égalité, la plus ancienne. La carte s'y inscrit, puis la
+    // game est passée : elle ne compte plus, son créneau est rendu. Ses
+    // flocons, déjà versés, restent.
+    const libres = gamesPrenables(db, pendante.joueurId);
     if (libres.length === 0) return attend;
     const pire = [...libres].sort((a, b) => a.score - b.score || a.playedAt.localeCompare(b.playedAt))[0];
     applyPoints(db, pire, card, pendante.ouvertureId, 0);
@@ -928,7 +929,7 @@ export function choisitGamesRoue(db: Database, card: CardDefinition, joueurs: re
       return fait(
         false,
         joueurs.map((p) => {
-          const libres = gamesSansCarte(db, p.id);
+          const libres = gamesPrenables(db, p.id);
           if (comptees(db, p.id).length < 2 || libres.length === 0) return null;
           return pour(p, 'sa pire game, ramenée à la moyenne', [parScore(libres)[0]], libres);
         }),
@@ -937,7 +938,7 @@ export function choisitGamesRoue(db: Database, card: CardDefinition, joueurs: re
       return fait(
         false,
         joueurs.map((p) => {
-          const libres = parScore(gamesSansCarte(db, p.id));
+          const libres = parScore(gamesPrenables(db, p.id));
           return libres.length >= 2 ? pour(p, 'ses deux pires games, fondues en une', libres.slice(0, 2), libres) : null;
         }),
         'fusion',
@@ -1071,7 +1072,7 @@ function regleRoue(
       // prenait que les games sans carte, et sautait celles que Nuit Blanche avait
       // mises à zéro pour en supprimer une meilleure. Jamais une game figée.
       for (const m of groupe) {
-        const libres = comptees(db, m.joueur.id).filter((g) => !estFigee(g));
+        const libres = gamesPrenables(db, m.joueur.id);
         if (libres.length === 0) {
           pour(m, sansEffet('aucune game à supprimer, sans effet'));
           continue;
@@ -1378,10 +1379,11 @@ function regleRoue(
       break;
 
     case 'fusion_pires':
+      // Ses deux vraies pires, même déjà touchées par une carte, jamais une figée (18/12/2026).
       for (const m of groupe) {
-        const libres = [...gamesSansCarte(db, m.joueur.id)].sort((x, y) => x.score - y.score);
+        const libres = [...gamesPrenables(db, m.joueur.id)].sort((x, y) => x.score - y.score);
         if (libres.length < 2) {
-          pour(m, sansEffet('il faut deux games libres, sans effet'));
+          pour(m, sansEffet('il faut deux games pas figées, sans effet'));
           continue;
         }
         const v0 = retenue(m, libres, 0);
@@ -1396,11 +1398,12 @@ function regleRoue(
       break;
 
     case 'pire_moyenne':
+      // Sa vraie pire, même déjà touchée par une carte, jamais une figée (18/12/2026).
       for (const m of groupe) {
         const toutes = comptees(db, m.joueur.id);
-        const libres = gamesSansCarte(db, m.joueur.id);
+        const libres = gamesPrenables(db, m.joueur.id);
         if (toutes.length < 2 || libres.length === 0) {
-          pour(m, sansEffet('il faut deux games, dont une libre : sans effet'));
+          pour(m, sansEffet('il faut deux games, dont une pas figée : sans effet'));
           continue;
         }
         const moyenne = Math.round(toutes.reduce((s, g) => s + g.score, 0) / toutes.length);
