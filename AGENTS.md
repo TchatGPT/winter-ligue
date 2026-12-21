@@ -122,9 +122,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **qui n'est pas figée** (`gamesPrenables`, décidé le 13/11/2026) : une carte déjà
   jouée dessus (un ×2, un bonus, un Pacte) ne la protège pas ; seules une carte qui
   fige (`estFigee`) et l'immunité du joueur le font. La **Fonte des Neiges**, le
-  **Grand Dégel**, la **Remontée** et la **Soudure de Glace** prennent la **vraie pire game**, même
-  déjà touchée par une carte, jamais une figée (18/12/2026 : elles sautaient les games que Nuit
-  Blanche avait mises à zéro). Le Feu de Camp ne relève toujours qu'une game sans carte.
+  **Grand Dégel**, la **Remontée**, la **Soudure de Glace** et le **Feu de Camp** (21/12/2026) prennent
+  la **vraie pire game**, même déjà touchée par une carte, jamais une figée (18/12/2026 : elles
+  sautaient les games que Nuit Blanche avait mises à zéro).
   Les bonus qu'on pose sur sa propre game gardent « une game, une carte »
   (`gamesSansCarte`). Les **multiplicateurs des roues** (Tonnerre de Neige, Réveil du
   Glacier) prennent toute game qui marque, même déjà touchée par un bonus ou un ×Perso, sauf une

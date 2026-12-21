@@ -106,12 +106,12 @@ export function DestinCarte({ o }: { o: Destin }) {
             o.regles > 0 ? (
               <>
                 {o.enAttente} joueur{o.enAttente > 1 ? 's' : ''} l’attend{o.enAttente > 1 ? 'ent' : ''} encore :
-                il faut deux games jouées, dont une sans carte.
+                il faut deux games jouées, dont une pas figée.
               </>
             ) : (
               <>
                 En attente pour <strong>{qui}</strong> : elle tombera dès qu’il y aura deux games jouées,
-                dont une sans carte.
+                dont une pas figée.
               </>
             )
           ) : o.regles > 0 ? (

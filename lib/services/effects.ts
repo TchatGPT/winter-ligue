@@ -511,7 +511,10 @@ function regleSurJouee(db: Database, pendante: CarteEnAttente, card: CardDefinit
   // Il faut deux games pour dire laquelle est la pire, ou la meilleure.
   const comptees = db.games.filter((g) => g.playerId === pendante.joueurId && !g.skipped);
   if (comptees.length < 2) return attend;
-  const libres = gamesSansCarte(db, pendante.joueurId);
+  // Le Feu de Camp relève la vraie pire, même déjà touchée par une carte — fût-ce
+  // sans effet —, jamais une figée (21/12/2026), comme la Remontée.
+  const libres =
+    effect.kind === 'releve_pire' ? gamesPrenables(db, pendante.joueurId) : gamesSansCarte(db, pendante.joueurId);
   if (libres.length === 0) return attend;
 
   if (effect.kind === 'releve_pire') {

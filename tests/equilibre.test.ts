@@ -433,6 +433,34 @@ describe('le Feu de Camp', () => {
     expect(enAttente(db, 'a')).toHaveLength(0);
   });
 
+  it('prend la vraie pire, même si une carte y est passée sans rien donner (21/12/2026)', () => {
+    const db = base('a');
+    const pire = game(db, 'a', 1);
+    const onze = game(db, 'a', 11);
+    game(db, 'a', 54);
+    // Un Vent Porteur sur 1 pt : +0, mais la carte est consommée sur cette game.
+    pose(db, 'a', 'vent-porteur', 1);
+    const vent = db.cartesEnAttente.at(-1)!;
+    vent.consommeeA = '2026-12-15T21:10:51.000Z';
+    vent.gameId = pire.id;
+    pose(db, 'a', 'feu-de-camp', 2);
+    regleCartesSansAttendre(db, 'a');
+    expect(pire.score).toBe(16);
+    expect(onze.score).toBe(11);
+  });
+
+  it('ne relève jamais une game figée', () => {
+    const db = base('a');
+    const figee = game(db, 'a', 1);
+    const onze = game(db, 'a', 11);
+    game(db, 'a', 54);
+    figee.applied.push({ id: 'x', cardId: 'permafrost', ouvertureId: 'o', points: 0, at: '' });
+    pose(db, 'a', 'feu-de-camp', 1);
+    regleCartesSansAttendre(db, 'a');
+    expect(figee.score).toBe(1);
+    expect(onze.score).toBe(22);
+  });
+
   it('ne dépasse pas la moyenne', () => {
     const db = base('a');
     game(db, 'a', 30);
